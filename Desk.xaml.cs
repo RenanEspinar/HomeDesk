@@ -179,8 +179,8 @@ public partial class Desk : Window
                 web.NewWindowRequested+=(_,args)=>args.Handled=true;
                 web.DownloadStarting+=(_,args)=>args.Cancel=true;
                 web.PermissionRequested+=(_,args)=>args.State=CoreWebView2PermissionState.Deny;
-                web.NavigationStarting+=(_,args)=>{if(origin==null||!HomeAssistant.SameOrigin(origin,args.Uri))args.Cancel=true;};
-                web.NavigationCompleted+=(_,args)=>{if(!args.IsSuccess){origin=null;Status.Text="No se pudo abrir el panel. Verificá la conexión y la dirección.";Local(this,new RoutedEventArgs());}};
+                web.NavigationStarting+=(_,args)=>{if(origin==null?args.Uri!="about:blank":!HomeAssistant.SameOrigin(origin,args.Uri))args.Cancel=true;};
+                web.NavigationCompleted+=(_,args)=>{if(!args.IsSuccess&&args.WebErrorStatus!=Microsoft.Web.WebView2.Core.CoreWebView2WebErrorStatus.OperationCanceled){origin=null;Status.Text="No se pudo abrir el panel. Verificá la conexión y la dirección.";Local(this,new RoutedEventArgs());}};
             }
             LocalPage.Visibility=Visibility.Collapsed;PanelWeb.Visibility=Visibility.Visible;
             await NavigateHome(uri);

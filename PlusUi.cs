@@ -158,7 +158,10 @@ public partial class Desk
     {
         webLogin=false;origin=null;
         var web=PanelWeb.CoreWebView2;
-        if(web!=null){web.Stop();web.WebMessageReceived-=WebRequest;web.Settings.IsWebMessageEnabled=false;}
+        if(web!=null){web.Stop();web.WebMessageReceived-=WebRequest;web.Settings.IsWebMessageEnabled=false;
+            if(injected!=null){web.RemoveScriptToExecuteOnDocumentCreated(injected);injected=null;}
+            web.Navigate("about:blank");
+        }
         Local(this,new RoutedEventArgs());
     }
 }

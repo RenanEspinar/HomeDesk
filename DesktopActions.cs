@@ -109,7 +109,7 @@ public partial class Desk
         var area=SystemParameters.WorkArea;
         var toast=new Window{MaxHeight=area.Height-28,Width=Math.Min(374, area.Width),SizeToContent=SizeToContent.Height,
             WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,Topmost=true,
-            ShowInTaskbar=false,ShowActivated=false,Focusable=false,Background=Brushes.Transparent,
+            ShowInTaskbar=false,ShowActivated=false,Focusable=notice?.Buttons.Exists(a=>a.Id=="REPLY")==true,Background=Brushes.Transparent,
             AllowsTransparency=true,WindowStartupLocation=WindowStartupLocation.Manual};
         var panel=new StackPanel();
         panel.Children.Add(new TextBlock{Text="HOMEDESK     ·     HOME ASSISTANT",FontSize=12,
@@ -154,8 +154,8 @@ public partial class Desk
             Background=new SolidColorBrush(Color.FromRgb(22,42,63)),BorderBrush=Brushes.SlateGray,BorderThickness=new Thickness(1)};
         toast.SizeChanged+=(_,_)=>{toast.Left=area.Right-toast.Width-14;toast.Top=area.Bottom-toast.ActualHeight-14;};
         var hide=new DispatcherTimer{Interval=TimeSpan.FromSeconds(notice?.Buttons.Count>0?30:9)};
-        hide.Tick+=(_,_)=>toast.Close();
-        toast.MouseLeftButtonDown+=(_,e)=>{if(e.OriginalSource is not System.Windows.Controls.Primitives.ButtonBase && e.Source is not Button) toast.Close();};
+        hide.Tick+=(_,_)=>{if(!toast.IsKeyboardFocusWithin)toast.Close();};
+        toast.MouseLeftButtonDown+=(_,e)=>{if(notice?.Buttons.Count is not >0)toast.Close();};
         toast.Closed+=(_,_)=>{hide.Stop();if(popup==toast)popup=null;};
         popupTag=notice?.Tag??"";popup=toast;toast.Show();hide.Start();
     }

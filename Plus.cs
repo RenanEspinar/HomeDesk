@@ -186,7 +186,8 @@ public partial class Desk
         {
             var expected=JsonSerializer.Serialize(uri.GetLeftPart(UriPartial.Authority));
             injected=await web.AddScriptToExecuteOnDocumentCreatedAsync(
-                "if(window===window.top && location.origin==="+expected+"){window.externalApp={getExternalAuth:s=>chrome.webview.postMessage(JSON.parse(s).callback),revokeExternalAuth:s=>chrome.webview.postMessage(JSON.parse(s).callback),externalBus:()=>{}};}");
+                "if(window===window.top && location.origin==="+expected+"){window.externalApp={getExternalAuth:s=>chrome.webview.postMessage(JSON.parse(s).callback),revokeExternalAuth:s=>chrome.webview.postMessage(JSON.parse(s).callback)};}");
+            if(!webLogin||origin!=uri||!Extra.AutoLogin){web.RemoveScriptToExecuteOnDocumentCreated(injected);injected=null;return;}
             web.WebMessageReceived+=WebRequest;
         }
         web.Navigate(uri.AbsoluteUri+(use?"?external_auth=1":""));
@@ -205,7 +206,7 @@ public partial class Desk
             {
                 Extra.AutoLogin=false;cfg.Save();
                 await web.ExecuteScriptAsync("if(self===top&&location.origin==="+expected+")window.externalAuthRevokeToken(true);");
-                webLogin=false;origin=null;
+                ResetDashboard();
             }
         }catch{Status.Text="Autenticación web no disponible.";}
     }

@@ -8,7 +8,7 @@ Panel de Home Assistant y sensores para una PC o portátil. Versión preliminar 
 2. Extraé la carpeta completa. La versión preliminar no tiene firma de editor. Compará el resultado de `Get-FileHash .\HomeDesk.exe -Algorithm SHA256` con el SHA-256 del resumen de la ejecución en Actions y HomeDesk.exe.sha256 para detectar errores de copia. El hash del mismo paquete no sustituye una firma. No desactives protecciones de Windows.
 3. Elegí **HomeDesk-Setup.exe** para instalar en tu perfil sin derechos de administrador o **HomeDesk.exe** para probar la versión portátil. Compará también el SHA-256 del instalador con el resumen en GitHub. No abras los dos a la vez. Para el panel necesitás [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). El modo local permite revisar las métricas sin vincular nada.
 4. Escribí la URL base sin /lovelace ni rutas. Preferí HTTPS con certificado válido. HTTP solo se habilita manualmente para IPv4 privada o loopback y transmite datos y credenciales en claro. No uses HTTP en redes compartidas o remotas.
-5. **Abrir panel** inicia la sesión web normal de Home Assistant. Solo permite navegación en el mismo origen. No admite proveedores de inicio de sesión externos, ventanas emergentes, descargas ni permisos web. La sesión web es independiente de los sensores.
+5. **Abrir panel** inicia la sesión web normal de Home Assistant. Solo permite navegación en el mismo origen. No admite proveedores de inicio de sesión externos, ventanas emergentes, descargas ni permisos web. Por defecto la sesión web es independiente de los sensores.
 
 ## Agregar el dispositivo
 
@@ -18,6 +18,37 @@ En el servidor debe estar activa la integración [Mobile App](https://www.home-a
 - Elegí un nombre único para el equipo, pegá el token en HomeDesk y presioná **Vincular y compartir sensores**. El registro de sensores no guarda el token. Podés revocarlo si solo usás sensores. Si activás el canal de avisos, su token debe permanecer vigente.
 - En Ajustes → Dispositivos y servicios → Mobile App, buscá el equipo por su nombre. Esperá hasta dos ciclos si el servidor todavía está preparando el registro. Los identificadores de las entidades dependen del nombre y de tu instancia.
 - **A bandeja** mantiene la aplicación activa. Doble clic en el icono para volver. Cerrar la ventana finaliza los envíos. No hay servicio oculto y el inicio automático es opcional.
+
+## Estudio → Más · 0.5
+
+Vinculá el equipo y activá los avisos antes de configurar los controles. Activá solo los permisos que vayas a usar.
+
+- **Panel.** El acceso automático entrega el token de avisos al panel HTTPS vinculado. Habilitalo únicamente si confiás en el servidor, sus recursos y todas las tarjetas personalizadas. Para invalidar el token revocalo en tu perfil de Home Assistant.
+- **Avisos.** La versión instalada admite avisos nativos simples. Usá el mismo `data.tag` para reemplazar un aviso o el mensaje `clear_notification` con ese tag para retirarlo. Con `actions: [{action: REPLY, title: Responder}]` dentro de los datos del aviso aparece un cuadro de texto. El evento `mobile_app_notification_action` incluye `reply_text`.
+- **PC.** Podés compartir IP local, adaptador, bloqueo y pantalla. Los atajos globales combinan modificadores con letras, números o F1–F12. Las reglas admiten hora local (`@time`, HH:mm), bloqueo, pantalla, umbrales numéricos, una condición adicional y un intervalo mínimo entre ejecuciones. Para climatización usá la unidad configurada en HA.
+- **Programas y sensores.** Autorizá cada archivo en la PC. Los comandos `launch` y `close` reciben un alias en `value`. El cierre solicita cerrar la ventana principal. Los sensores PowerShell ejecutan archivos locales de confianza con tus permisos, sin aislamiento. Devolvé una línea de hasta 200 caracteres en menos de 4,5 s. Volvé a autorizar los archivos cuando cambie su contenido.
+- **Copia de ajustes.** Incluye favoritos, cámara, timbre, reglas, atajos e intervalo. Revisá el texto y las entidades antes de restaurar. No incluye credenciales, permisos ni archivos autorizados.
+
+### Audio y voz
+
+Activá el permiso de lectura para probar la voz de Windows desde Herramientas de desarrollador → Acciones. Reemplazá el nombre de la acción por el que corresponda a tu PC.
+
+```yaml
+action: notify.mobile_app_mi_pc
+data:
+  message: homedesk
+  data:
+    homedesk_command: tts
+    value: "Llegó alguien a la puerta"
+```
+
+Para crear el reproductor, guardá la acción del equipo, habilitá los datos multimedia y exportá el YAML. Copialo en `config/packages/`. Agregá `packages: !include_dir_named packages` dentro de la sección `homeassistant:` de configuration.yaml sin duplicarla. Validá la configuración y reiniciá HA. Habilitá multimedia en Centro rápido y volumen en Mi PC. El cambio de salida afecta a toda la sesión y depende de Windows.
+
+Solo el estado multimedia usa MQTT opcional (TLS, puerto 8883) con retorno a WebSocket ante errores de conexión. Verificá que HA esté suscrito al mismo broker. Los comandos siguen usando Mobile App. Al cerrar HomeDesk puede quedar visible el último estado.
+
+### Métricas antes de iniciar sesión
+
+En Windows PowerShell 5.1 como administrador, desde la carpeta verificada del programa, ejecutá `.\Metrics.ps1`. Usá HTTPS y un token temporal de una cuenta dedicada. Revocalo después del registro. El servicio HomeDeskMetrics usa LocalService y envía métricas cada minuto como dispositivo separado. No abre el panel ni ejecuta controles interactivos. Para retirarlo usá `.\Metrics.ps1 -Remove` y borrá el registro adicional en HA. El servicio conserva su propia copia del ejecutable y se actualiza por separado.
 
 ## Estudio · 0.4
 
