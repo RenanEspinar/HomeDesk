@@ -101,10 +101,12 @@ public partial class Desk
         verifying=true;
         try
         {
+            if(!OperatingSystem.IsWindowsVersionAtLeast(10,0,22000))
+            {Status.Text="Windows Hello para este panel requiere Windows 11.";return false;}
             if(await UserConsentVerifier.CheckAvailabilityAsync()!=UserConsentVerifierAvailability.Available)
             {Status.Text="Configurá Windows Hello en las opciones de inicio de sesión.";return false;}
             if(!IsVisible)Restore();
-            var result=await WinRT.Interop.UserConsentVerifierInterop.RequestVerificationForWindowAsync(
+            var result=await Windows.Security.Credentials.UI.UserConsentVerifierInterop.RequestVerificationForWindowAsync(
                 new WindowInteropHelper(this).Handle,"Confirmá tu identidad para acceder a HomeDesk");
             return result==UserConsentVerificationResult.Verified;
         }

@@ -19,7 +19,59 @@ En el servidor debe estar activa la integración [Mobile App](https://www.home-a
 - En Ajustes → Dispositivos y servicios → Mobile App, buscá el equipo por su nombre. Esperá hasta dos ciclos si el servidor todavía está preparando el registro. Los identificadores de las entidades dependen del nombre y de tu instancia.
 - **A bandeja** mantiene la aplicación activa. Doble clic en el icono para volver. Cerrar la ventana finaliza los envíos. No hay servicio oculto ni inicio automático.
 
-## Avisos emergentes y controles · 0.2
+## Centro rápido · 0.3
+
+Para actualizar, cerrá la versión anterior desde la bandeja y extraé el nuevo ZIP en una carpeta estable. Se conserva la configuración. No ejecutes varias versiones a la vez.
+
+**Mi PC → Avisos y control → Activar avisos emergentes** conecta el canal con un token del mismo usuario que registró la PC. También habilita el acceso autenticado desde favoritos y cámaras. Usá HTTPS. Los controles remotos son opcionales.
+
+Abrí **Centro rápido** en la barra superior. Completá los ajustes, desplazate hasta **Guardar cambios** y guardá antes de probar. El panel se cierra con Esc.
+
+- **Favoritos.** Hasta seis entidades separadas por coma. Ejemplo: `sensor.temperatura, light.sala, switch.lampara`. **Flotar** crea un widget que se mueve desde el título. Los widgets duran hasta cerrar la ventana o cambiar la configuración. Únicamente luces, interruptores, ventiladores y booleanos admiten **Alternar**. Los estados se consultan cada 5 s mientras están visibles.
+- **Cámara.** Guardá una entidad como `camera.puerta`. Probá **Ver cámara guardada**. HomeDesk pide MJPEG al proxy de tu Home Assistant. Si el servidor no lo admite intenta capturas cada 2 s. No guarda grabaciones ni acepta URLs de cámaras desde mensajes. Sin audio.
+- **Regla local.** Seleccioná `binary_sensor.movimiento` y habilitá la apertura automática. Un cambio observado de off a on abre la cámara durante 30 s. El sondeo cada 5 s puede perder pulsos breves. Para un timbre usá la automatización de abajo. Al bloquear la sesión se cierran paneles y video.
+- **Atajo.** Activá Ctrl + Alt + H para abrir y cerrar el centro. Si ya lo usa otra aplicación, el botón de la ventana sigue disponible.
+- **Windows Hello.** Requiere Windows 11 y Hello configurado. Pedirá verificación al entrar al centro rápido y al panel web, alternar dispositivos, responder avisos y aprobar acciones de energía. No protege toda la aplicación. Los avisos y las cámaras automáticas pueden mostrar datos sin pedir verificación. No los habilites en pantallas compartidas si contienen información privada.
+- **Inicio automático.** El ajuste registra el ejecutable actual para tu usuario de Windows, sin servicio. Desactivalo y reactivalo si movés la carpeta del programa.
+- **Actualizaciones.** El botón Abrir GitHub permite una descarga manual. Para búsqueda al iniciar y cada 12 horas usá un token de GitHub de acceso específico a este repositorio con permiso Actions de lectura. Es independiente del token de Home Assistant. Se guarda con DPAPI. Consulta el último flujo exitoso de main y descarga únicamente versiones numéricas posteriores en `%LOCALAPPDATA%\HomeDesk\Updates`. Verifica SHA-256 contra el digest del artefacto. Instalación manual, sin ejecución automática. No reemplaza la firma de editor. **Quitar token** desactiva las consultas y elimina la copia local, pero no revoca el acceso en GitHub.
+
+### Ejemplos de automatización
+
+Reemplazá `mi_pc` y los identificadores de ejemplo por los de tu servidor. Este ejemplo usa el cambio detectado por Home Assistant y no depende del sondeo local.
+
+```yaml
+alias: Mostrar cámara al tocar el timbre
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.timbre
+    from: "off"
+    to: "on"
+actions:
+  - action: notify.mobile_app_mi_pc
+    data:
+      message: homedesk
+      data:
+        homedesk_command: camera
+```
+
+Los avisos con botones duran 30 s. Un clic genera el evento `mobile_app_notification_action` con `action`, `device_id` y `device_name`. No ejecuta instrucciones incluidas en el texto. Para probarlo, escuchá el evento en Herramientas de desarrollador → Eventos y enviá esta acción.
+
+```yaml
+action: notify.mobile_app_mi_pc
+data:
+  title: Puerta principal
+  message: ¿Viste el aviso?
+  data:
+    actions:
+      - action: HOMEDESK_SEEN
+        title: Recibido
+      - action: HOMEDESK_LATER
+        title: Más tarde
+```
+
+Hasta tres botones. Usá identificadores simples y únicos. No se abren enlaces ni se interpretan comandos desde los botones. No uses el evento como única autorización para abrir cerraduras u otras acciones sensibles.
+
+## Avisos emergentes y controles
 
 1. Si ya usás 0.1, cerrá la aplicación anterior antes de abrir la nueva. Se conserva el registro de tu PC. En **Mi PC → Avisos y control**, pulsá **Probar aviso** para ver una prueba local, sin consultar el servidor.
 2. Para recibir mensajes, ingresá un token de larga duración del **mismo usuario** que registró el dispositivo. Usá una cuenta no administradora y HTTPS. Pulsá **Activar avisos emergentes** y esperá «Conectado». HomeDesk guarda el token protegido con DPAPI y mantiene abierto un WebSocket saliente. HTTP no cifra el token, las órdenes ni los mensajes.
@@ -49,6 +101,12 @@ data:
 | volume_down | Un paso hacia abajo |
 | mute_toggle | Alterna silencio y sonido |
 | lock | Solicita el bloqueo de la sesión de Windows. No permite desbloquear. |
+| play_pause, previous, next, stop | Teclas de transporte multimedia de Windows con permiso multimedia |
+| monitor_off | Solicitar apagar la pantalla, con permiso de pantalla |
+| camera | Ventana de 30 s para la única cámara local configurada, con apertura automática activada |
+| sleep, restart, shutdown | Solicitar suspender, reiniciar o apagar. Requiere habilitar energía y confirmar en la PC en 30 s. |
+
+No se fuerza el cierre de aplicaciones. Guardá tu trabajo antes de aprobar. Enviar órdenes sin permisos no las activa. Cada solicitud admite un solo comando.
 
 Se ignoran repeticiones de audio en 350 ms y de bloqueo en 60 s. El mensaje debe ser exactamente `homedesk` y llevar el campo anidado del ejemplo. No se admiten comandos de consola ni ejecución de archivos. El envío no acredita que Windows haya realizado la acción. Para detener la recepción, pulsá **Desconectar avisos y controles**. Se eliminan el token local y permisos de control, sin detener los sensores. Revocá también el token en el perfil del servidor si ya no se usará. La acción puede seguir visible mientras exista el registro Mobile App.
 
@@ -64,6 +122,8 @@ Se ignoran repeticiones de audio en 350 ms y de bloqueo en 60 s. El mensaje debe
 | Ubicación | Opcional. Envía coordenadas y precisión al rastreador de Mobile App. |
 
 El panel local toma muestras cada 5 segundos. La sincronización se realiza cada minuto mientras la aplicación está activa y hay conexión. No interpretes la última lectura como prueba de que el equipo sigue conectado. Windows puede conservar el tiempo encendido al usar inicio rápido.
+
+Los sensores adicionales están desactivados de inicio. Se muestrean aproximadamente cada 30 s y se incluyen en el envío periódico. GPU usa el motor más ocupado según los contadores de rendimiento de Windows. Las temperaturas máximas de CPU y GPU requieren [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) activo con su proveedor WMI y hardware compatible. Cámara y micrófono son estimaciones a partir de los registros de uso de Windows para el usuario actual. No se captura imagen ni audio del PC. Controladores que no actualizan esos registros pueden dejar lecturas obsoletas. Una fuente ausente se omite. Desactivar un sensor detiene los envíos, no borra datos históricos ni actualiza la última lectura a cero.
 
 La ubicación empieza apagada. Al habilitarla, Windows debe permitir ubicación para aplicaciones de escritorio. Se intenta enviar cada cinco minutos. La posición puede ser aproximada, especialmente en equipos sin GPS. Desactivar impide nuevas muestras, no elimina el historial del servidor.
 
