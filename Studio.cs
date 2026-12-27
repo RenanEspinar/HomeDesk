@@ -22,7 +22,7 @@ public partial class Desk
     {
         if(studio!=null){if(studio.Content is DockPanel dock && dock.Children.OfType<TabControl>().FirstOrDefault() is {} existing)existing.SelectedIndex=index;studio.Activate();return;}
         var opts=cfg.Extra;
-        var window=new Window{Width=860,Height=690,MinWidth=680,MinHeight=470,Title="HomeDesk · Estudio",Background=Navy,
+        var window=new Window{Width=960,Height=690,MinWidth=680,MinHeight=470,Title="HomeDesk · Estudio",Background=Navy,
             FontFamily=new FontFamily("Segoe UI"),FontSize=15,WindowStartupLocation=WindowStartupLocation.CenterScreen};
         studio=window;window.Closed+=(_,_)=>studio=null;
         var frame=new DockPanel{Margin=new Thickness(22)};
@@ -226,6 +226,7 @@ public partial class Desk
             });
             choice.IsEnabled=slot!=Settings.Slot;
         }
+        AddPlus(Page("Más","Integraciones y privacidad"),status);
         tabs.SelectedIndex=index;
         window.Show();
     }

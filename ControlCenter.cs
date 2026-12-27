@@ -57,7 +57,7 @@ public partial class Desk
         SourceInitialized+=(_,_)=>{
             source=HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
             source?.AddHook(KeyHook);
-            BindKey();BindDeck();
+            BindKey();BindDeck();StartPlus();
         };
         Loaded+=(_,_)=>{
             updates.Tick+=async (_,_)=>await CheckUpdates(false);updates.Start();pulse.Start();_=Poll();_=CheckUpdates(false);
@@ -77,13 +77,14 @@ public partial class Desk
     }
     void DisposeExtras()
     {
-        SystemEvents.SessionSwitch-=SessionChanged;
+        StopPlus();SystemEvents.SessionSwitch-=SessionChanged;
         BindDeck(true);
         updates.Stop();pulse.Stop();StopLive();
         if(hotRegistered && source!=null && !source.IsDisposed)UnregisterHotKey(source.Handle,HotId);
     }
     IntPtr KeyHook(IntPtr hwnd,int message,IntPtr wp,IntPtr lp,ref bool handled)
     {
+        PlusMessage(message,wp,lp,ref handled);
         if(message==0x0312 && deckKeys.Contains(wp.ToInt32())){handled=true;DeckAction(wp.ToInt32()-700);return IntPtr.Zero;}
         if(message==0x0312 && wp.ToInt32()==HotId){handled=true;Tools(this,new RoutedEventArgs());}
         return IntPtr.Zero;
@@ -122,6 +123,8 @@ public partial class Desk
         try
         {
             var o=cfg.Extra;
+            _=PublishMedia();
+            _=CustomSample();
             if((o.Hardware||o.Privacy)&&Environment.TickCount64-lastHardware>=30000)
             {
                 lastHardware=Environment.TickCount64;

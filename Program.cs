@@ -16,6 +16,8 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if(args.Length==1&&args[0]=="--machine-service")
+        {System.ServiceProcess.ServiceBase.Run(new MachineService());return 0;}
         if(args.Contains("--self-test"))
         {
             try
@@ -27,7 +29,7 @@ static class Program
                 desk.ShowNotice("Prueba","Aviso de prueba de HomeDesk");
                 desk.Close();
                 Directory.Delete(Settings.Folder,true);
-                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions, quick panel, widgets, JPEG framing, actions, Studio, DPAPI profile isolation, rule transitions, light and Assist contracts.");
+                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions, quick panel, widgets, JPEG framing, actions, Studio, DPAPI profile isolation, rule transitions, lighting, Assist, aliases, permissions, hotkeys, export and media package.");
                 return 0;
             }
             catch(Exception ex){File.WriteAllText("self-test.txt",ex.ToString());return 1;}
@@ -69,6 +71,15 @@ static class Program
         await api.Sync(sample,()=>{},default);
         await api.EnablePush(default);
         await CheckPush();
+        Assert(Desk.ParseKey("Ctrl+Alt+L",out _,out _)&&!Desk.ParseKey("L",out _,out _));
+        cfg.Extra.Plus.Notify="notify.mobile_app_test";cfg.Extra.Plus.Password="secret-sentinel";
+        Assert(Portable.Export(cfg.Extra).Safe()&&!JsonSerializer.Serialize(Portable.Export(cfg.Extra)).Contains("secret-sentinel"));
+        Assert(!MusicLink.Package(cfg).Contains("secret-sentinel"));
+        File.WriteAllText("test-package.yaml",MusicLink.Package(cfg));
+        var reply=Notice.Parse(JsonSerializer.Deserialize<JsonElement>("""{"id":1,"type":"event","event":{"message":"homedesk","data":{"homedesk_command":"tts","value":"Hello"}}}"""));
+        Assert(reply?.Argument=="Hello" && !cfg.Extra.Plus.Tts);
+        Assert(!Desk.GoodAlias("C:/path")&&Desk.GoodAlias("work"));
+        Assert(!cfg.Extra.Plus.Programs&&!cfg.Extra.Plus.Scripts);
         var rule=new Rule("binary_sensor.test","on","Encender","light.sala");
         Assert(rule.Valid()&&!rule.Fires(null,"on")&&rule.Fires("off","on")&&!rule.Fires("on","on"));
         Assert(!(rule with {Target="lock.front"}).Valid());

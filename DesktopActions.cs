@@ -19,7 +19,8 @@ public partial class Desk
     void CloseChannel()
     {
         StopLive();
-        channel?.Cancel();channel?.Dispose();channel=null;
+        popup?.Close();
+        ResetMusic();channel?.Cancel();channel?.Dispose();channel=null;
         popup?.Close();
     }
     void ShowChannel(bool running)
@@ -71,7 +72,7 @@ public partial class Desk
     void StopPush(object sender,RoutedEventArgs e)
     {
         CloseChannel();cfg.PushToken="";cfg.Audio=cfg.Lock=false;
-        cfg.Extra.ClearRemote();
+        cfg.Extra.ClearRemote();ResetDashboard();
         ShowChannel(false);LinkState.Text="Desconectado · controles desactivados";
         try{cfg.Save();}
         catch{LinkState.Text="Error de guardado. Revocá el token en Home Assistant antes de reiniciar.";}
@@ -79,7 +80,7 @@ public partial class Desk
     void Deliver(Notice notice)
     {
         if(notice.Command==""){AcceptNotice(notice);return;}
-        if(HandleExtra(notice.Command))return;
+        if(HandlePlus(notice)||HandleExtra(notice.Command))return;
         if(!notice.Allowed(cfg.Audio,cfg.Lock))
         {
             LinkState.Text="Orden no permitida · "+DateTime.Now.ToString("HH:mm:ss");return;
@@ -121,6 +122,7 @@ public partial class Desk
             var choices=new WrapPanel{Margin=new Thickness(0,10,0,0)};
             foreach(var choice in notice.Buttons)
             {
+                if(choice.Id=="REPLY")continue;
                 var button=Chip(choice.Caption);
                 button.Click+=async (_,_)=>{
                     toast.Close();
@@ -137,6 +139,17 @@ public partial class Desk
             }
             panel.Children.Add(choices);
         }
+        if(notice!=null && notice.Buttons.Exists(a=>a.Id=="REPLY"))
+        {
+            var reply=new TextBox{MaxLength=300,Padding=new Thickness(7),Margin=new Thickness(0,6,0,0)};
+            var send=Chip("Enviar respuesta");
+            send.Click+=async (_,_)=>{
+                if(string.IsNullOrWhiteSpace(reply.Text)||channel==null||server==null)return;
+                try{if(await VerifyHello()&&channel!=null){await server.Reply(reply.Text,notice.Tag,channel.Token);toast.Close();}}
+                catch{LinkState.Text="No se pudo enviar la respuesta.";}
+            };
+            panel.Children.Add(reply);panel.Children.Add(send);
+        }
         toast.Content=new Border{Child=panel,CornerRadius=new CornerRadius(12),Padding=new Thickness(19),
             Background=new SolidColorBrush(Color.FromRgb(22,42,63)),BorderBrush=Brushes.SlateGray,BorderThickness=new Thickness(1)};
         toast.SizeChanged+=(_,_)=>{toast.Left=area.Right-toast.Width-14;toast.Top=area.Bottom-toast.ActualHeight-14;};
@@ -144,6 +157,6 @@ public partial class Desk
         hide.Tick+=(_,_)=>toast.Close();
         toast.MouseLeftButtonDown+=(_,e)=>{if(e.OriginalSource is not System.Windows.Controls.Primitives.ButtonBase && e.Source is not Button) toast.Close();};
         toast.Closed+=(_,_)=>{hide.Stop();if(popup==toast)popup=null;};
-        popup=toast;toast.Show();hide.Start();
+        popupTag=notice?.Tag??"";popup=toast;toast.Show();hide.Start();
     }
 }

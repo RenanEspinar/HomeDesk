@@ -13,6 +13,7 @@ namespace HomeDesk;
 
 class Options
 {
+    public Plus Plus {get;set;}=new();
     public bool Network {get;set;}
     public bool Foreground {get;set;}
     public bool Gaming {get;set;}
@@ -33,7 +34,7 @@ class Options
     public string Trigger {get;set;}="";
     public string Favorites {get;set;}="";
     public string UpdateKey {get;set;}="";
-    public void ClearRemote(){Media=Monitor=Power=AutoCamera=false;}
+    public void ClearRemote(){Media=Monitor=Power=AutoCamera=false;Plus.Revoke();}
     public static bool Valid(string id)=>Regex.IsMatch(id,@"\A[a-z_]+\.[a-z0-9_]{1,100}\z");
     public static string[] Entities(string s)=>s.Split(new[]{',',' ','\n','\r',';'},StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Distinct().ToArray();
     public static bool CanToggle(string id)=>Valid(id)&&id.Split('.')[0] is "switch" or "light" or "fan" or "input_boolean";
@@ -66,9 +67,9 @@ partial class HomeAssistant
             state+=" "+unit.GetString();
         return state.Length>60?state[..60]+"…":state;
     }
-    public async Task Toggle(string id,CancellationToken ct)
+    public async Task Toggle(string id,CancellationToken ct,bool shortcut=false)
     {
-        if(!Options.CanToggle(id)||config.PushToken==""||!Options.Entities(config.Extra.Favorites).Contains(id))
+        if(!Options.CanToggle(id)||config.PushToken==""||!(shortcut?config.Extra.Plus.Keys.Any(x=>x.Entity==id):Options.Entities(config.Extra.Favorites).Contains(id)))
             throw new ArgumentException();
         using var req=new HttpRequestMessage(HttpMethod.Post,new Uri(new Uri(config.Address),"/api/services/"+id.Split('.')[0]+"/toggle"));
         req.Headers.Authorization=new("Bearer",config.PushToken);

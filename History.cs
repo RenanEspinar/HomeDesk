@@ -11,6 +11,7 @@ using System.Windows.Forms;
 namespace HomeDesk;
 record Entry(DateTime Time,string Title,string Text)
 {
+    public string Tag{get;set;}="";
     public byte[]? Image{get;set;}
 }
 public partial class Desk
@@ -46,9 +47,10 @@ public partial class Desk
     }
     async void AcceptNotice(Notice notice)
     {
-        if(!Muted()&&DesktopActive())ShowNotice(notice.Title,notice.Message,notice);
+        if(HandleTag(notice))return;
+        if(!Muted()&&DesktopActive()&&!NativeNotice(notice))ShowNotice(notice.Title,notice.Message,notice);
         if(!cfg.Extra.History)return;
-        var entry=new Entry(DateTime.Now,notice.Title,notice.Message);
+        var entry=new Entry(DateTime.Now,notice.Title,notice.Message){Tag=notice.Tag};
         inbox.Insert(0,entry);
         if(inbox.Count>40)inbox.RemoveRange(40,inbox.Count-40);
         foreach(var item in inbox.Skip(10))item.Image=null;

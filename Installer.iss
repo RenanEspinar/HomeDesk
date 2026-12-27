@@ -1,8 +1,8 @@
 [Setup]
 AppId=RenanEspinar.HomeDesk
 AppName=HomeDesk
-AppVersion=0.4.0
-VersionInfoVersion=0.4.0.0
+AppVersion=0.5.0
+VersionInfoVersion=0.5.0.0
 AppPublisher=Renan Espinar
 DefaultDirName={localappdata}\Programs\HomeDesk
 DefaultGroupName=HomeDesk
@@ -28,8 +28,9 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Source: "out\HomeDesk.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "out\HomeDesk.exe.sha256"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Metrics.ps1"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
-Name: "{group}\HomeDesk"; Filename: "{app}\HomeDesk.exe"
+Name: "{group}\HomeDesk"; Filename: "{app}\HomeDesk.exe"; AppUserModelID: "RenanEspinar.HomeDesk"
 Name: "{group}\Desinstalar HomeDesk"; Filename: "{uninstallexe}"
 [Run]
 Filename: "{app}\HomeDesk.exe"; Description: "Abrir HomeDesk"; Flags: postinstall nowait skipifsilent

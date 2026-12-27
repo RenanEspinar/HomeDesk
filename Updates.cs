@@ -54,7 +54,7 @@ public partial class Desk
         try
         {
             using var api=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false});
-            api.DefaultRequestHeaders.UserAgent.ParseAdd("HomeDesk/0.4.0");
+            api.DefaultRequestHeaders.UserAgent.ParseAdd("HomeDesk/0.5.0");
             api.DefaultRequestHeaders.Authorization=new("Bearer",key);
             async Task<JsonElement> Read(string path)
             {
@@ -68,7 +68,7 @@ public partial class Desk
             var item=artifacts.GetProperty("artifacts").EnumerateArray().FirstOrDefault(x=>!x.GetProperty("expired").GetBoolean()&&x.GetProperty("name").GetString()!.StartsWith("HomeDesk-"));
             if(item.ValueKind!=JsonValueKind.Object){SetUpdate("No hay paquetes vigentes.");return;}
             var name=item.GetProperty("name").GetString()!;
-            if(!Version.TryParse(name.Split('-')[1],out var version)||version<=new Version(0,4,0))
+            if(!Version.TryParse(name.Split('-')[1],out var version)||version<=new Version(0,5,0))
             {SetUpdate("Sin versiones posteriores · "+DateTime.Now.ToShortTimeString());return;}
             string digest=item.GetProperty("digest").GetString()??"";
             if(!digest.StartsWith("sha256:")||digest.Length!=71)throw new InvalidDataException();

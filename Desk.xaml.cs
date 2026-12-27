@@ -46,7 +46,7 @@ public partial class Desk : Window
     {
         bool paired=cfg.Hook!="";
         TitlePC.Text=cfg.Name;
-        Title=$"HomeDesk 0.4  ·  Perfil {Settings.Slot}  ·  {cfg.Name}";
+        Title=$"HomeDesk 0.5  ·  Perfil {Settings.Slot}  ·  {cfg.Name}";
         Setup.Visibility=paired?Visibility.Collapsed:Visibility.Visible;
         Paired.Visibility=paired?Visibility.Visible:Visibility.Collapsed;
         PcName.IsEnabled=Address.IsEnabled=Lan.IsEnabled=!paired;
@@ -100,6 +100,7 @@ public partial class Desk : Window
         {
             var data=Computer.Read();
             data.AddRange(extraReadings);
+            data.AddRange(PlusReadings());
             data.AddRange(activity.Sample(cfg.Extra));
             Cards.ItemsSource=data;
             if(server==null || (!force && DateTime.UtcNow<nextSend))return;
@@ -182,7 +183,7 @@ public partial class Desk : Window
                 web.NavigationCompleted+=(_,args)=>{if(!args.IsSuccess){origin=null;Status.Text="No se pudo abrir el panel. Verificá la conexión y la dirección.";Local(this,new RoutedEventArgs());}};
             }
             LocalPage.Visibility=Visibility.Collapsed;PanelWeb.Visibility=Visibility.Visible;
-            if(origin!=uri){origin=uri;(PanelWeb.CoreWebView2 ?? throw new InvalidOperationException()).Navigate(uri.AbsoluteUri);}
+            await NavigateHome(uri);
         }
         catch(Exception ex){Status.Text=ex is ArgumentException?ex.Message:"Comprobá la instalación de Microsoft Edge WebView2 Runtime.";Local(sender,e);}
         finally{opening=false;}

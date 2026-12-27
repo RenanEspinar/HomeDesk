@@ -22,7 +22,10 @@ jobs:
           $p = Start-Process .\out\HomeDesk.exe -ArgumentList '--self-test' -PassThru -Wait
           if (Test-Path self-test.txt) { Get-Content self-test.txt }
           if ($p.ExitCode -ne 0 -or !(Test-Path self-test.txt)) { throw "Self-test failed" }
-          Copy-Item README.md out
+          ruby -ryaml -e "p YAML.load_file('test-package.yaml').keys"
+          if ($LASTEXITCODE) { throw "Invalid YAML" }
+          Copy-Item README.md,Metrics.ps1 out
+          [void][ScriptBlock]::Create((Get-Content Metrics.ps1 -Raw))
           Remove-Item out\*.pdb -ErrorAction SilentlyContinue
           $digest = (Get-FileHash out\HomeDesk.exe).Hash
           $digest | Set-Content out\HomeDesk.exe.sha256
@@ -53,7 +56,7 @@ jobs:
           "Setup SHA-256: $((Get-FileHash $installer).Hash)" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v6
         with:
-          name: HomeDesk-0.4.0-preview-win-x64
+          name: HomeDesk-0.5.0-preview-win-x64
           path: out/
           retention-days: 60
           if-no-files-found: error

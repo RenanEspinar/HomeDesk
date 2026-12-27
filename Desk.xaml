@@ -10,7 +10,7 @@
   <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
    <Button Click="Studio" Margin="0,0,8,0">Estudio</Button><Button Click="Tools" Background="#116D67" Margin="0,0,8,0">Centro rápido</Button><Button Click="Local">Mi PC</Button><Button Click="Dashboard" Margin="8,0">Abrir panel</Button><Button Click="Tray">A bandeja</Button>
   </StackPanel>
-  <StackPanel Orientation="Horizontal"><Path Fill="#5EE3C4" Data="M0,12 L14,0 28,12 28,25 17,25 17,16 11,16 11,25 0,25Z" VerticalAlignment="Center"/><TextBlock FontSize="24" FontWeight="SemiBold" Margin="12,0" VerticalAlignment="Center">HomeDesk</TextBlock><TextBlock Text="0.4" VerticalAlignment="Center" Foreground="#7EE8D0"/></StackPanel>
+  <StackPanel Orientation="Horizontal"><Path Fill="#5EE3C4" Data="M0,12 L14,0 28,12 28,25 17,25 17,16 11,16 11,25 0,25Z" VerticalAlignment="Center"/><TextBlock FontSize="24" FontWeight="SemiBold" Margin="12,0" VerticalAlignment="Center">HomeDesk</TextBlock><TextBlock Text="0.5" VerticalAlignment="Center" Foreground="#7EE8D0"/></StackPanel>
  </DockPanel></Border>
  <Border DockPanel.Dock="Bottom" Background="#132336" Padding="26,13"><TextBlock x:Name="Status" Foreground="#7EE8D0" Text="Vista local · Sin vincular"/></Border>
  <Grid>

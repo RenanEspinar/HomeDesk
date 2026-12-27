@@ -10,6 +10,8 @@ namespace HomeDesk;
 
 record Notice(string Title,string Message,string Command)
 {
+    public string Argument {get;private set;}="";
+    public string Tag {get;private set;}="";
     public string ImageEntity {get;private set;}="";
     public record Choice(string Id,string Caption);
     public System.Collections.Generic.List<Choice> Buttons {get;}=new();
@@ -21,6 +23,11 @@ record Notice(string Title,string Message,string Command)
     };
     static string Field(JsonElement e,string name)=>e.ValueKind==JsonValueKind.Object &&
         e.TryGetProperty(name,out var x) && x.ValueKind==JsonValueKind.String ? x.GetString()! : "";
+    static string ArgumentOf(JsonElement obj)
+    {
+        if(!obj.TryGetProperty("value",out var v))return "";
+        return Clip(v.ValueKind==JsonValueKind.String?v.GetString()!:v.ToString(),400);
+    }
     static string Clip(string s,int max)=>s.Length<=max?s:s[..max]+"…";
     public static Notice? Parse(JsonElement e)
     {
@@ -33,7 +40,7 @@ record Notice(string Title,string Message,string Command)
             d.TryGetProperty("homedesk_command",out _))
         {
             var command=Field(d,"homedesk_command");
-            return command.Length is >0 and <=24 ? new("","",command) : null;
+            return command.Length is >0 and <=24 ? new Notice("","",command){Argument=ArgumentOf(d)} : null;
         }
         var notice=new Notice(Clip(Field(body,"title"),80),Clip(msg,420),"");
         if(body.TryGetProperty("data",out var extra)&&extra.ValueKind==JsonValueKind.Object &&
@@ -47,14 +54,14 @@ record Notice(string Title,string Message,string Command)
                     notice.Buttons.Add(new(action,Clip(caption,26)));
                 if(notice.Buttons.Count==3)break;
             }
-        if(body.TryGetProperty("data",out var imageData))notice.ImageEntity=Field(imageData,"homedesk_camera");
+        if(body.TryGetProperty("data",out var imageData)){notice.ImageEntity=Field(imageData,"homedesk_camera");notice.Tag=Clip(Field(imageData,"tag"),80);}
         return notice;
     }
 }
 
 static class Push
 {
-    static async Task<JsonElement> Receive(WebSocket socket,CancellationToken ct,bool waitForEvent=false)
+    internal static async Task<JsonElement> Receive(WebSocket socket,CancellationToken ct,bool waitForEvent=false)
     {
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);
         if(!waitForEvent)timeout.CancelAfter(TimeSpan.FromSeconds(20));
@@ -70,7 +77,7 @@ static class Push
             timeout.CancelAfter(TimeSpan.FromSeconds(10));
         }
     }
-    static Task Send(WebSocket ws,object value,CancellationToken ct)=>
+    internal static Task Send(WebSocket ws,object value,CancellationToken ct)=>
         ws.SendAsync(new ArraySegment<byte>(JsonSerializer.SerializeToUtf8Bytes(value)),WebSocketMessageType.Text,true,ct);
     internal static async Task Subscribe(WebSocket socket,string token,string hook,CancellationToken ct)
     {
