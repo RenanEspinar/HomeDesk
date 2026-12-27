@@ -23,7 +23,7 @@ public partial class Desk : Window
     public Desk()
     {
         InitializeComponent();
-        SetupExtras();
+        SetupExtras();LoadInbox();
         PcName.Text=cfg.Name;
         if(cfg.Address!=""){ Address.Text=cfg.Address; Lan.IsChecked=cfg.Address.StartsWith("http://"); }
         RefreshConfig();
@@ -46,6 +46,7 @@ public partial class Desk : Window
     {
         bool paired=cfg.Hook!="";
         TitlePC.Text=cfg.Name;
+        Title=$"HomeDesk 0.4  ·  Perfil {Settings.Slot}  ·  {cfg.Name}";
         Setup.Visibility=paired?Visibility.Collapsed:Visibility.Visible;
         Paired.Visibility=paired?Visibility.Visible:Visibility.Collapsed;
         PcName.IsEnabled=Address.IsEnabled=Lan.IsEnabled=!paired;
@@ -99,6 +100,7 @@ public partial class Desk : Window
         {
             var data=Computer.Read();
             data.AddRange(extraReadings);
+            data.AddRange(activity.Sample(cfg.Extra));
             Cards.ItemsSource=data;
             if(server==null || (!force && DateTime.UtcNow<nextSend))return;
             nextSend=DateTime.UtcNow.AddMinutes(1);
@@ -150,6 +152,7 @@ public partial class Desk : Window
         try
         {
             if(IsStartup())SetStartup(false);
+            ClearInbox();
             new Settings().Save();
             if(PanelWeb.CoreWebView2!=null)await PanelWeb.CoreWebView2.Profile.ClearBrowsingDataAsync();
             MessageBox.Show("Conexión local eliminada. Abrí HomeDesk de nuevo para vincular otro servidor.");

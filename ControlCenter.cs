@@ -57,7 +57,7 @@ public partial class Desk
         SourceInitialized+=(_,_)=>{
             source=HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
             source?.AddHook(KeyHook);
-            BindKey();
+            BindKey();BindDeck();
         };
         Loaded+=(_,_)=>{
             updates.Tick+=async (_,_)=>await CheckUpdates(false);updates.Start();pulse.Start();_=Poll();_=CheckUpdates(false);
@@ -72,17 +72,19 @@ public partial class Desk
     }
     void StopLive()
     {
-        pending?.Close();previousState=null;values.Clear();video?.Close();drawer?.Close();
+        studio?.Close();pending?.Close();lastStates.Clear();previousState=null;values.Clear();video?.Close();drawer?.Close();
         foreach(var w in widgets.Values.ToArray())w.Close();
     }
     void DisposeExtras()
     {
         SystemEvents.SessionSwitch-=SessionChanged;
+        BindDeck(true);
         updates.Stop();pulse.Stop();StopLive();
         if(hotRegistered && source!=null && !source.IsDisposed)UnregisterHotKey(source.Handle,HotId);
     }
     IntPtr KeyHook(IntPtr hwnd,int message,IntPtr wp,IntPtr lp,ref bool handled)
     {
+        if(message==0x0312 && deckKeys.Contains(wp.ToInt32())){handled=true;DeckAction(wp.ToInt32()-700);return IntPtr.Zero;}
         if(message==0x0312 && wp.ToInt32()==HotId){handled=true;Tools(this,new RoutedEventArgs());}
         return IntPtr.Zero;
     }
@@ -130,6 +132,8 @@ public partial class Desk
             }
             if(channel==null||server==null||cfg.PushToken=="")return;
             var ct=channel.Token;
+            _=RunRules(ct);
+            if(ct.IsCancellationRequested)return;
             var names=Options.Entities(o.Favorites).Where(id=>drawer!=null||widgets.ContainsKey(id)).ToList();
             if(o.AutoCamera && o.Trigger!="")names.Add(o.Trigger);
             await Task.WhenAll(names.Distinct().Select(async id=>{
@@ -159,6 +163,7 @@ public partial class Desk
     {
         ShowTools();
         Pin("sensor.test");
+        OpenStudio();
         StopLive();
     }
     void ShowTools()

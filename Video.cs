@@ -88,7 +88,7 @@ public partial class Desk
     async void OpenCamera(bool automatic)
     {
         if(video!=null||channel==null||server==null||cfg.PushToken==""||cfg.Extra.Camera=="")return;
-        if(automatic && (!cfg.Extra.AutoCamera||Environment.TickCount64-lastVideo<10000||!DesktopActive()))return;
+        if(automatic && (Muted()||!cfg.Extra.AutoCamera||Environment.TickCount64-lastVideo<10000||!DesktopActive()))return;
         lastVideo=Environment.TickCount64;
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(channel.Token);
         var w=Floating("HomeDesk · Cámara",420);video=w;

@@ -13,6 +13,14 @@ namespace HomeDesk;
 
 class Options
 {
+    public bool Network {get;set;}
+    public bool Foreground {get;set;}
+    public bool Gaming {get;set;}
+    public bool History {get;set;}
+    public bool Pictures {get;set;}
+    public bool Deck {get;set;}
+    public bool AutoInstall {get;set;}
+    public List<Rule> Rules {get;set;}=new();
     public bool Media {get;set;}
     public bool Monitor {get;set;}
     public bool Power {get;set;}
@@ -44,7 +52,7 @@ partial class HomeAssistant
     public Task Answer(string id,CancellationToken ct)=>Webhook("fire_event",new{
         event_type="mobile_app_notification_action",event_data=new{action=id,device_id=config.Id,device_name=config.Name}
     },ct);
-    public async Task<string> State(string id,CancellationToken ct)
+    public async Task<string> State(string id,CancellationToken ct,bool raw=false)
     {
         if(!Options.Valid(id)||config.PushToken=="")throw new ArgumentException();
         using var req=new HttpRequestMessage(HttpMethod.Get,new Uri(new Uri(config.Address),"/api/states/"+id));
@@ -54,7 +62,7 @@ partial class HomeAssistant
         using var card=JsonDocument.Parse(await res.Content.ReadAsStreamAsync(ct));
         var root=card.RootElement;
         var state=root.GetProperty("state").GetString()??"?";
-        if(root.TryGetProperty("attributes",out var attrs)&&attrs.TryGetProperty("unit_of_measurement",out var unit))
+        if(!raw&&root.TryGetProperty("attributes",out var attrs)&&attrs.TryGetProperty("unit_of_measurement",out var unit))
             state+=" "+unit.GetString();
         return state.Length>60?state[..60]+"…":state;
     }

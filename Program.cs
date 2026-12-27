@@ -12,6 +12,7 @@ using System.Windows;
 namespace HomeDesk;
 static class Program
 {
+    internal static bool Restart;
     [STAThread]
     static int Main(string[] args)
     {
@@ -25,14 +26,24 @@ static class Program
                 desk.CheckUi();
                 desk.ShowNotice("Prueba","Aviso de prueba de HomeDesk");
                 desk.Close();
-                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions, quick panel, widgets, JPEG framing, actions and permissions.");
+                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions, quick panel, widgets, JPEG framing, actions, Studio, profile paths, rule transitions, light and Assist contracts.");
                 return 0;
             }
             catch(Exception ex){File.WriteAllText("self-test.txt",ex.ToString());return 1;}
         }
         using var mutex=new Mutex(true,@"Local\RenanEspinar.HomeDesk",out bool first);
+        if(!first && args.Contains("--switch"))
+        {
+            try{first=mutex.WaitOne(TimeSpan.FromSeconds(8));}catch(AbandonedMutexException){first=true;}
+        }
         if(!first){MessageBox.Show("HomeDesk ya está abierto. Revisá la bandeja del sistema.");return 0;}
-        try{return new Application().Run(new Desk());}
+        try
+        {
+            var result=new Application().Run(new Desk());
+            if(Restart)System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!,"--switch"){UseShellExecute=false});
+            else {mutex.ReleaseMutex();mutex.Dispose();Installer.ApplyOnExit();}
+            return result;
+        }
         catch{MessageBox.Show("No se pudo iniciar HomeDesk. Revisá el acceso a %LOCALAPPDATA%\\HomeDesk.");return 1;}
     }
     static void Assert(bool ok){if(!ok)throw new Exception("Contract check failed");}
@@ -57,6 +68,15 @@ static class Program
         await api.Sync(sample,()=>{},default);
         await api.EnablePush(default);
         await CheckPush();
+        var rule=new Rule("binary_sensor.test","on","Encender","light.sala");
+        Assert(rule.Valid()&&!rule.Fires(null,"on")&&rule.Fires("off","on")&&!rule.Fires("on","on"));
+        Assert(!(rule with {Target="lock.front"}).Valid());
+        Assert(Settings.Profile(1)!=Settings.Profile(2));
+        cfg.PushToken="test-fixture";
+        await api.SetDevice(rule,default);
+        await api.Light("light.sala",80,"RGB",100,0,50,3200,default);
+        Assert(await api.Converse("Luz",default)=="OK");
+        cfg.PushToken="";
         var controls=new Options();
         Assert(!controls.Allows("restart")&&!controls.Allows("next"));
         controls.Media=true;controls.Power=true;
@@ -106,6 +126,17 @@ static class Program
             {
                 Assert(req.Headers.Authorization?.Parameter=="fixture" && j.GetProperty("os_name").GetString()=="Windows");
                 result="""{"webhook_id":"test"}""";
+            }
+            else if(req.RequestUri.AbsolutePath=="/api/services/light/turn_on")
+            {
+                Assert(req.Headers.Authorization?.Parameter=="test-fixture"&&j.GetProperty("entity_id").GetString()=="light.sala");
+                if(j.TryGetProperty("rgb_color",out var rgb))Assert(rgb[2].GetInt32()==50&&!j.TryGetProperty("color_temp_kelvin",out _));
+                result="[]";
+            }
+            else if(req.RequestUri.AbsolutePath=="/api/conversation/process")
+            {
+                Assert(j.GetProperty("language").GetString()=="es");
+                result="""{"response":{"speech":{"plain":{"speech":"OK"}}}}""";
             }
             else
             {

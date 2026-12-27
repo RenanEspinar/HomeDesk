@@ -21,7 +21,7 @@ public partial class Desk
     const string Runs="https://github.com/RenanEspinar/HomeDesk/actions/workflows/windows.yml";
     void AddUpdateControls(StackPanel p)
     {
-        p.Children.Add(Caption("Opcional · token de GitHub de acceso limitado a HomeDesk con Actions de solo lectura. Se guarda protegido por Windows. Revisa cada 12 h. Instalación manual.",13));
+        p.Children.Add(Caption("Opcional · token de GitHub de acceso limitado a HomeDesk con Actions de solo lectura. Se guarda protegido por Windows. Revisa cada 12 h. Instalación manual o al salir según Estudio → Windows.",13));
         var secret=new PasswordBox{Padding=new Thickness(8),MaxLength=300};p.Children.Add(secret);
         updateStatus=Caption(updateMessage,13,Mint);p.Children.Add(updateStatus);
         var check=Chip("Buscar y descargar");var off=Chip("Quitar token");var open=Chip("Abrir GitHub");
@@ -36,7 +36,7 @@ public partial class Desk
             await CheckUpdates(true);
         };
         off.Click+=(_,_)=>{
-            secret.Clear();cfg.Extra.UpdateKey="";
+            secret.Clear();cfg.Extra.UpdateKey="";Installer.Cancel();
             try{cfg.Save();SetUpdate("Desactivadas");}
             catch{SetUpdate("Revocá el token en GitHub. No se pudo guardar.");}
         };
@@ -54,7 +54,7 @@ public partial class Desk
         try
         {
             using var api=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false});
-            api.DefaultRequestHeaders.UserAgent.ParseAdd("HomeDesk/0.3.0");
+            api.DefaultRequestHeaders.UserAgent.ParseAdd("HomeDesk/0.4.0");
             api.DefaultRequestHeaders.Authorization=new("Bearer",key);
             async Task<JsonElement> Read(string path)
             {
@@ -68,7 +68,7 @@ public partial class Desk
             var item=artifacts.GetProperty("artifacts").EnumerateArray().FirstOrDefault(x=>!x.GetProperty("expired").GetBoolean()&&x.GetProperty("name").GetString()!.StartsWith("HomeDesk-"));
             if(item.ValueKind!=JsonValueKind.Object){SetUpdate("No hay paquetes vigentes.");return;}
             var name=item.GetProperty("name").GetString()!;
-            if(!Version.TryParse(name.Split('-')[1],out var version)||version<=new Version(0,3,0))
+            if(!Version.TryParse(name.Split('-')[1],out var version)||version<=new Version(0,4,0))
             {SetUpdate("Sin versiones posteriores · "+DateTime.Now.ToShortTimeString());return;}
             string digest=item.GetProperty("digest").GetString()??"";
             if(!digest.StartsWith("sha256:")||digest.Length!=71)throw new InvalidDataException();
@@ -89,7 +89,13 @@ public partial class Desk
                 File.Move(temporary,dest,true);
             }
             SetUpdate("ZIP verificado · "+dest);
-            if(!verified)ShowNotice("HomeDesk "+version,"Paquete verificado en "+dir+". Instalación manual.");
+            if(key!=cfg.Extra.UpdateKey||ct.IsCancellationRequested)return;
+            if(cfg.Extra.AutoInstall && Installer.Installed)
+            {
+                Installer.Schedule(dest,digest[7..]);
+                SetUpdate("Versión "+version+" programada para instalarse al salir.");
+            }
+            if(!verified&&!Muted())ShowNotice("HomeDesk "+version,updateMessage);
         }
         catch{if(!ct.IsCancellationRequested && cfg.Extra.UpdateKey==key)SetUpdate("No se pudo verificar. Revisá el token y el acceso a Actions.");}
         finally{updating=false;if(temporary!=null)try{File.Delete(temporary);}catch(IOException){}}

@@ -78,7 +78,7 @@ public partial class Desk
     }
     void Deliver(Notice notice)
     {
-        if(notice.Command==""){ShowNotice(notice.Title,notice.Message,notice);return;}
+        if(notice.Command==""){AcceptNotice(notice);return;}
         if(HandleExtra(notice.Command))return;
         if(!notice.Allowed(cfg.Audio,cfg.Lock))
         {

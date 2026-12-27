@@ -10,6 +10,7 @@ namespace HomeDesk;
 
 record Notice(string Title,string Message,string Command)
 {
+    public string ImageEntity {get;private set;}="";
     public record Choice(string Id,string Caption);
     public System.Collections.Generic.List<Choice> Buttons {get;}=new();
     public bool Allowed(bool audio,bool sessionLock)=>Command switch
@@ -46,6 +47,7 @@ record Notice(string Title,string Message,string Command)
                     notice.Buttons.Add(new(action,Clip(caption,26)));
                 if(notice.Buttons.Count==3)break;
             }
+        if(body.TryGetProperty("data",out var imageData))notice.ImageEntity=Field(imageData,"homedesk_camera");
         return notice;
     }
 }

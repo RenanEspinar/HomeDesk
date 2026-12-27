@@ -17,7 +17,20 @@ namespace HomeDesk;
 class Settings
 {
     public static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HomeDesk");
-    static string FileName=>Path.Combine(Folder,"device.dat");
+    public static int Slot {get;}=CurrentSlot();
+    static int CurrentSlot()
+    {
+        var path=Path.Combine(Folder,"active");
+        return File.Exists(path)&&int.TryParse(File.ReadAllText(path),out int n)&&n is >=1 and <=6?n:1;
+    }
+    public static string Profile(int slot)=>Path.Combine(Folder,slot==1?"device.dat":$"device-{slot}.dat");
+    static string FileName=>Profile(Slot);
+    public static void Select(int slot)
+    {
+        if(slot is <1 or >6)throw new ArgumentOutOfRangeException();
+        Directory.CreateDirectory(Folder);
+        File.WriteAllText(Path.Combine(Folder,"active"),slot.ToString());
+    }
     public string Address {get;set;}="";
     public string Name {get;set;}=Environment.MachineName;
     public string Id {get;set;}=Guid.NewGuid().ToString("N");
@@ -35,8 +48,9 @@ class Settings
         File.WriteAllBytes(FileName+".tmp",cipher);
         File.Move(FileName+".tmp",FileName,true);
     }
-    public static Settings Load()=>File.Exists(FileName)
-        ? JsonSerializer.Deserialize<Settings>(ProtectedData.Unprotect(File.ReadAllBytes(FileName),null,DataProtectionScope.CurrentUser))!
+    public static Settings Load()=>LoadSlot(Slot);
+    public static Settings LoadSlot(int slot)=>File.Exists(Profile(slot))
+        ? JsonSerializer.Deserialize<Settings>(ProtectedData.Unprotect(File.ReadAllBytes(Profile(slot)),null,DataProtectionScope.CurrentUser))!
         : new Settings();
 }
 
@@ -71,7 +85,7 @@ partial class HomeAssistant(Settings config, HttpMessageHandler? transport=null)
     public async Task Pair(string token,CancellationToken ct)
     {
         var d=await Send("/api/mobile_app/registrations",new {
-            app_id="io.renanespinar.homedesk",app_name="HomeDesk",app_version="0.3.0",
+            app_id="io.renanespinar.homedesk",app_name="HomeDesk",app_version="0.4.0",
             device_id=config.Id,device_name=config.Name,manufacturer="HomeDesk",model="PC x64",
             os_name="Windows",os_version=Environment.OSVersion.Version.ToString(),supports_encryption=false
         },ct,token);
@@ -82,7 +96,7 @@ partial class HomeAssistant(Settings config, HttpMessageHandler? transport=null)
     Task<JsonElement> Webhook(string type,object data,CancellationToken ct)=>
         Send("/api/webhook/"+Uri.EscapeDataString(config.Hook),new {type,data},ct);
     public Task EnablePush(CancellationToken ct)=>Webhook("update_registration",new {
-        app_version="0.3.0",device_name=config.Name,manufacturer="HomeDesk",model="PC x64",
+        app_version="0.4.0",device_name=config.Name,manufacturer="HomeDesk",model="PC x64",
         os_version=Environment.OSVersion.Version.ToString(),app_data=new {push_websocket_channel=true}
     },ct);
     public Task Locate(object position,CancellationToken ct)=>Webhook("update_location",position,ct);

@@ -27,9 +27,33 @@ jobs:
           $digest = (Get-FileHash out\HomeDesk.exe).Hash
           $digest | Set-Content out\HomeDesk.exe.sha256
           "HomeDesk.exe SHA-256: $digest" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+      - name: Package and smoke-test per-user setup
+        shell: pwsh
+        run: |
+          $compiler = Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) {
+            choco install innosetup --version=6.4.3 -y --no-progress
+            if ($LASTEXITCODE) { throw "Installer tooling unavailable" }
+          }
+          & $compiler Installer.iss
+          if ($LASTEXITCODE) { throw "Installer build failed" }
+          $installer = Resolve-Path out\HomeDesk-Setup.exe
+          $target = Join-Path $env:LOCALAPPDATA "Programs\HomeDesk"
+          $p = Start-Process $installer -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Installation failed" }
+          $app = Join-Path $target 'HomeDesk.exe'
+          if ((Get-FileHash $app).Hash -ne (Get-FileHash out\HomeDesk.exe).Hash) { throw "Unexpected installation" }
+          Remove-Item self-test.txt
+          $p = Start-Process $app -ArgumentList '--self-test' -PassThru -Wait
+          if (Test-Path self-test.txt) { Get-Content self-test.txt }
+          if ($p.ExitCode -ne 0 -or !(Test-Path self-test.txt)) { throw "Installed test failed" }
+          $p = Start-Process (Join-Path $target 'unins000.exe') -ArgumentList '/VERYSILENT /NORESTART' -PassThru -Wait
+          if ($p.ExitCode -ne 0 -or (Test-Path $app)) { throw "Uninstall failed" }
+          (Get-FileHash $installer).Hash | Set-Content out\HomeDesk-Setup.exe.sha256
+          "Setup SHA-256: $((Get-FileHash $installer).Hash)" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v6
         with:
-          name: HomeDesk-0.3.0-preview-win-x64
+          name: HomeDesk-0.4.0-preview-win-x64
           path: out/
           retention-days: 60
           if-no-files-found: error
