@@ -23,6 +23,7 @@ public partial class Desk : Window
     public Desk()
     {
         InitializeComponent();
+        SetupExtras();
         PcName.Text=cfg.Name;
         if(cfg.Address!=""){ Address.Text=cfg.Address; Lan.IsChecked=cfg.Address.StartsWith("http://"); }
         RefreshConfig();
@@ -30,9 +31,10 @@ public partial class Desk : Window
         icon.ContextMenuStrip.Items.Add("Mostrar HomeDesk",null,(_,_)=>Restore());
         icon.ContextMenuStrip.Items.Add("Salir",null,(_,_)=>Close());
         icon.DoubleClick+=(_,_)=>Restore();
-        Closed+=(_,_)=>{CloseChannel();life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();icon.Dispose();PanelWeb.Dispose();};
+        Closed+=(_,_)=>{DisposeExtras();CloseChannel();life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();icon.Dispose();PanelWeb.Dispose();};
         timer.Tick+=async (_,_)=>await Tick();
         Loaded+=async (_,_)=>{
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0)Tray(this,new RoutedEventArgs());
             if(server!=null && channel==null && cfg.PushToken!="")StartChannel(cfg.PushToken);
             await Tick();
             if(!life.IsCancellationRequested)timer.Start();
@@ -74,7 +76,7 @@ public partial class Desk : Window
             var uri=BaseUrl();
             if(PcName.Text.Trim()=="" || Secret.Password.Length==0) throw new ArgumentException("Ingresá nombre y token.");
             if(uri.Scheme=="http" && MessageBox.Show("El token y los datos viajarán sin cifrar a "+uri+". ¿Confiás en esta red y destino?","HTTP local",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes) return;
-            var candidate=new Settings{Address=uri.AbsoluteUri,Name=PcName.Text.Trim(),Id=cfg.Id};
+            var candidate=new Settings{Extra=cfg.Extra,Address=uri.AbsoluteUri,Name=PcName.Text.Trim(),Id=cfg.Id};
             using var api=new HomeAssistant(candidate);
             Status.Text="Registrando el equipo…";
             var request=api.Pair(Secret.Password.Trim(),life.Token);
@@ -95,7 +97,9 @@ public partial class Desk : Window
         var ct=life.Token;
         try
         {
-            var data=Computer.Read();Cards.ItemsSource=data;
+            var data=Computer.Read();
+            data.AddRange(extraReadings);
+            Cards.ItemsSource=data;
             if(server==null || (!force && DateTime.UtcNow<nextSend))return;
             nextSend=DateTime.UtcNow.AddMinutes(1);
             Status.Text="Actualizando entidades…";
@@ -142,9 +146,10 @@ public partial class Desk : Window
     {
         if(!Geo.IsEnabled)return;
         if(opening || MessageBox.Show("Se detendrá la sincronización y se borrará la conexión local. Eliminá también el dispositivo en Mobile App de Home Assistant. ¿Continuar?","Desvincular",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
-        IsEnabled=false;CloseChannel();life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();
+        IsEnabled=false;StopLive();CloseChannel();life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();
         try
         {
+            if(IsStartup())SetStartup(false);
             new Settings().Save();
             if(PanelWeb.CoreWebView2!=null)await PanelWeb.CoreWebView2.Profile.ClearBrowsingDataAsync();
             MessageBox.Show("Conexión local eliminada. Abrí HomeDesk de nuevo para vincular otro servidor.");
@@ -157,6 +162,7 @@ public partial class Desk : Window
     {
         if(opening)return;
         opening=true;
+        if(!await VerifyHello()){opening=false;return;}
         try
         {
             var uri=BaseUrl();

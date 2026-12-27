@@ -22,9 +22,10 @@ static class Program
                 Check().GetAwaiter().GetResult();
                 var app=new Application();
                 var desk=new Desk();
+                desk.CheckUi();
                 desk.ShowNotice("Prueba","Aviso de prueba de HomeDesk");
                 desk.Close();
-                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions.");
+                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions, quick panel, widgets, JPEG framing, actions and permissions.");
                 return 0;
             }
             catch(Exception ex){File.WriteAllText("self-test.txt",ex.ToString());return 1;}
@@ -56,6 +57,18 @@ static class Program
         await api.Sync(sample,()=>{},default);
         await api.EnablePush(default);
         await CheckPush();
+        var controls=new Options();
+        Assert(!controls.Allows("restart")&&!controls.Allows("next"));
+        controls.Media=true;controls.Power=true;
+        Assert(controls.Allows("next")&&controls.Allows("sleep")&&!controls.Allows("unknown"));
+        Assert(!Options.Valid("camera.x/../x") && !Options.CanToggle("lock.front") && Options.CanToggle("light.desk"));
+        Assert(!Options.Triggered(null,"on")&&Options.Triggered("off","on"));
+        var sampleNotice=Notice.Parse(JsonSerializer.Deserialize<JsonElement>("""{"id":1,"type":"event","event":{"message":"Hi","data":{"actions":[{"action":"OPEN","title":"Test"},{"action":"URI","title":"URL"}]}}}"""));
+        Assert(sampleNotice!.Buttons.Count==1);
+        await api.Answer("OPEN",default);
+        int images=0;
+        await HomeAssistant.ExtractJpeg(new MemoryStream(new byte[]{0,255,216,4,255,217,255,216,5,255,217}),b=>{Assert(b.Length==5);images++;},default);
+        Assert(images==2);
         await api.Locate(new{gps=new[]{1.0,2.0},gps_accuracy=10},default);
         Assert(mock.Count==2 && mock.Locations==1);
     }
@@ -100,6 +113,7 @@ static class Program
                 result="""{"success":true}""";
                 switch(j.GetProperty("type").GetString())
                 {
+                    case "fire_event":Assert(j.GetProperty("data").GetProperty("event_type").GetString()=="mobile_app_notification_action");break;
                     case "update_registration":
                         Assert(j.GetProperty("data").GetProperty("app_data").GetProperty("push_websocket_channel").GetBoolean());break;
                     case "register_sensor":Count++;break;

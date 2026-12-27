@@ -10,6 +10,8 @@ namespace HomeDesk;
 
 record Notice(string Title,string Message,string Command)
 {
+    public record Choice(string Id,string Caption);
+    public System.Collections.Generic.List<Choice> Buttons {get;}=new();
     public bool Allowed(bool audio,bool sessionLock)=>Command switch
     {
         "volume_up" or "volume_down" or "mute_toggle" => audio,
@@ -32,7 +34,19 @@ record Notice(string Title,string Message,string Command)
             var command=Field(d,"homedesk_command");
             return command.Length is >0 and <=24 ? new("","",command) : null;
         }
-        return new(Clip(Field(body,"title"),80),Clip(msg,420),"");
+        var notice=new Notice(Clip(Field(body,"title"),80),Clip(msg,420),"");
+        if(body.TryGetProperty("data",out var extra)&&extra.ValueKind==JsonValueKind.Object &&
+           extra.TryGetProperty("actions",out var actions)&&actions.ValueKind==JsonValueKind.Array)
+            foreach(var item in actions.EnumerateArray())
+            {
+                var action=Field(item,"action");
+                var caption=Field(item,"title");
+                if(System.Text.RegularExpressions.Regex.IsMatch(action,@"\A[a-zA-Z0-9_.:-]{1,80}\z") &&
+                    caption.Length>0 && action!="URI")
+                    notice.Buttons.Add(new(action,Clip(caption,26)));
+                if(notice.Buttons.Count==3)break;
+            }
+        return notice;
     }
 }
 

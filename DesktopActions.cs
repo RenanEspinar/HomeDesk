@@ -18,6 +18,7 @@ public partial class Desk
 
     void CloseChannel()
     {
+        StopLive();
         channel?.Cancel();channel?.Dispose();channel=null;
         popup?.Close();
     }
@@ -70,13 +71,15 @@ public partial class Desk
     void StopPush(object sender,RoutedEventArgs e)
     {
         CloseChannel();cfg.PushToken="";cfg.Audio=cfg.Lock=false;
+        cfg.Extra.ClearRemote();
         ShowChannel(false);LinkState.Text="Desconectado · controles desactivados";
         try{cfg.Save();}
         catch{LinkState.Text="Error de guardado. Revocá el token en Home Assistant antes de reiniciar.";}
     }
     void Deliver(Notice notice)
     {
-        if(notice.Command==""){ShowNotice(notice.Title,notice.Message);return;}
+        if(notice.Command==""){ShowNotice(notice.Title,notice.Message,notice);return;}
+        if(HandleExtra(notice.Command))return;
         if(!notice.Allowed(cfg.Audio,cfg.Lock))
         {
             LinkState.Text="Orden no permitida · "+DateTime.Now.ToString("HH:mm:ss");return;
@@ -99,7 +102,7 @@ public partial class Desk
     }
 
     void PreviewNotice(object sender,RoutedEventArgs e)=>ShowNotice("Timbre","Hay alguien en la puerta. Este es un aviso de prueba local.");
-    internal void ShowNotice(string title,string message)
+    internal void ShowNotice(string title,string message,Notice? notice=null)
     {
         popup?.Close();
         var area=SystemParameters.WorkArea;
@@ -113,12 +116,33 @@ public partial class Desk
         panel.Children.Add(new TextBlock{Text=title==""?"Aviso":title,FontSize=19,FontWeight=FontWeights.SemiBold,
             Foreground=Brushes.White,Margin=new Thickness(0,8,0,4),TextWrapping=TextWrapping.Wrap});
         panel.Children.Add(new TextBlock{Text=message,FontSize=15,Foreground=Brushes.WhiteSmoke,TextWrapping=TextWrapping.Wrap});
+        if(notice!=null && notice.Buttons.Count>0)
+        {
+            var choices=new WrapPanel{Margin=new Thickness(0,10,0,0)};
+            foreach(var choice in notice.Buttons)
+            {
+                var button=Chip(choice.Caption);
+                button.Click+=async (_,_)=>{
+                    toast.Close();
+                    try
+                    {
+                        if(server!=null && channel!=null && await VerifyHello())
+                        {
+                            await server.Answer(choice.Id,channel.Token);
+                            LinkState.Text="Respuesta enviada";
+                        }
+                    } catch{LinkState.Text="No se pudo enviar la respuesta.";}
+                };
+                choices.Children.Add(button);
+            }
+            panel.Children.Add(choices);
+        }
         toast.Content=new Border{Child=panel,CornerRadius=new CornerRadius(12),Padding=new Thickness(19),
             Background=new SolidColorBrush(Color.FromRgb(22,42,63)),BorderBrush=Brushes.SlateGray,BorderThickness=new Thickness(1)};
         toast.SizeChanged+=(_,_)=>{toast.Left=area.Right-toast.Width-14;toast.Top=area.Bottom-toast.ActualHeight-14;};
-        var hide=new DispatcherTimer{Interval=TimeSpan.FromSeconds(9)};
+        var hide=new DispatcherTimer{Interval=TimeSpan.FromSeconds(notice?.Buttons.Count>0?30:9)};
         hide.Tick+=(_,_)=>toast.Close();
-        toast.MouseLeftButtonDown+=(_,_)=>toast.Close();
+        toast.MouseLeftButtonDown+=(_,e)=>{if(e.OriginalSource is not System.Windows.Controls.Primitives.ButtonBase && e.Source is not Button) toast.Close();};
         toast.Closed+=(_,_)=>{hide.Stop();if(popup==toast)popup=null;};
         popup=toast;toast.Show();hide.Start();
     }

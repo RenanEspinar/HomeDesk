@@ -1,4 +1,4 @@
-<Window x:Class="HomeDesk.Desk" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:web="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf" Title="HomeDesk" Width="1110" Height="795" MinWidth="760" MinHeight="570" WindowStartupLocation="CenterScreen" Background="#101B2A" Foreground="#F5F9FF" FontFamily="Segoe UI" FontSize="15">
+<Window x:Class="HomeDesk.Desk" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:web="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf" Title="HomeDesk" Width="1110" Height="795" MinWidth="880" MinHeight="570" WindowStartupLocation="CenterScreen" Background="#101B2A" Foreground="#F5F9FF" FontFamily="Segoe UI" FontSize="15">
 <Window.Resources>
  <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
  <Style TargetType="Button"><Setter Property="Background" Value="#253B51"/><Setter Property="Foreground" Value="White"/><Setter Property="Padding" Value="17,10"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Box" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".8"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
@@ -8,9 +8,9 @@
 <DockPanel>
  <Border DockPanel.Dock="Top" Padding="26,16" Background="#132336"><DockPanel>
   <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-   <Button Click="Local">Mi PC</Button><Button Click="Dashboard" Margin="8,0">Abrir panel</Button><Button Click="Tray">A bandeja</Button>
+   <Button Click="Tools" Background="#116D67" Margin="0,0,8,0">Centro rápido</Button><Button Click="Local">Mi PC</Button><Button Click="Dashboard" Margin="8,0">Abrir panel</Button><Button Click="Tray">A bandeja</Button>
   </StackPanel>
-  <StackPanel Orientation="Horizontal"><Path Fill="#5EE3C4" Data="M0,12 L14,0 28,12 28,25 17,25 17,16 11,16 11,25 0,25Z" VerticalAlignment="Center"/><TextBlock FontSize="24" FontWeight="SemiBold" Margin="12,0" VerticalAlignment="Center">HomeDesk</TextBlock></StackPanel>
+  <StackPanel Orientation="Horizontal"><Path Fill="#5EE3C4" Data="M0,12 L14,0 28,12 28,25 17,25 17,16 11,16 11,25 0,25Z" VerticalAlignment="Center"/><TextBlock FontSize="24" FontWeight="SemiBold" Margin="12,0" VerticalAlignment="Center">HomeDesk</TextBlock><TextBlock Text="0.3" VerticalAlignment="Center" Foreground="#7EE8D0"/></StackPanel>
  </DockPanel></Border>
  <Border DockPanel.Dock="Bottom" Background="#132336" Padding="26,13"><TextBlock x:Name="Status" Foreground="#7EE8D0" Text="Vista local · Sin vincular"/></Border>
  <Grid>
