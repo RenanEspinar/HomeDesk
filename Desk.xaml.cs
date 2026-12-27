@@ -70,6 +70,7 @@ public partial class Desk : Window
             var request=api.Pair(Secret.Password.Trim(),life.Token);
             Secret.Clear();
             await request;
+            life.Token.ThrowIfCancellationRequested();
             candidate.Save();cfg=candidate;RefreshConfig();
             Status.Text="Equipo vinculado. Iniciando sensores…";
         }
@@ -129,8 +130,9 @@ public partial class Desk : Window
     }
     async void Forget(object sender,RoutedEventArgs e)
     {
+        if(!Geo.IsEnabled)return;
         if(opening || MessageBox.Show("Se detendrá la sincronización y se borrará la conexión local. Eliminá también el dispositivo en Mobile App de Home Assistant. ¿Continuar?","Desvincular",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
-        life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();
+        IsEnabled=false;life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();
         try
         {
             new Settings().Save();
@@ -150,9 +152,9 @@ public partial class Desk : Window
             var uri=BaseUrl();
             if(PanelWeb.CoreWebView2==null)
             {
-                var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Settings.Folder,"Browser"));
+                var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Settings.Folder,"Browser",cfg.Id));
                 await PanelWeb.EnsureCoreWebView2Async(env);
-                var web=PanelWeb.CoreWebView2;
+                var web=PanelWeb.CoreWebView2 ?? throw new InvalidOperationException();
                 web.Settings.AreHostObjectsAllowed=false;web.Settings.IsWebMessageEnabled=false;
                 web.NewWindowRequested+=(_,args)=>args.Handled=true;
                 web.DownloadStarting+=(_,args)=>args.Cancel=true;
@@ -161,7 +163,7 @@ public partial class Desk : Window
                 web.NavigationCompleted+=(_,args)=>{if(!args.IsSuccess){origin=null;Status.Text="No se pudo abrir el panel. Verificá la conexión y la dirección.";Local(this,new RoutedEventArgs());}};
             }
             LocalPage.Visibility=Visibility.Collapsed;PanelWeb.Visibility=Visibility.Visible;
-            if(origin!=uri){origin=uri;PanelWeb.CoreWebView2.Navigate(uri.AbsoluteUri);}
+            if(origin!=uri){origin=uri;(PanelWeb.CoreWebView2 ?? throw new InvalidOperationException()).Navigate(uri.AbsoluteUri);}
         }
         catch(Exception ex){Status.Text=ex is ArgumentException?ex.Message:"Comprobá la instalación de Microsoft Edge WebView2 Runtime.";Local(sender,e);}
         finally{opening=false;}

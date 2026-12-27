@@ -24,7 +24,9 @@ jobs:
           if ($p.ExitCode -ne 0 -or !(Test-Path self-test.txt)) { throw "Self-test failed" }
           Copy-Item README.md out
           Remove-Item out\*.pdb -ErrorAction SilentlyContinue
-          (Get-FileHash out\HomeDesk.exe).Hash | Set-Content out\HomeDesk.exe.sha256
+          $digest = (Get-FileHash out\HomeDesk.exe).Hash
+          $digest | Set-Content out\HomeDesk.exe.sha256
+          "HomeDesk.exe SHA-256: $digest" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
       - uses: actions/upload-artifact@v4
         with:
           name: HomeDesk-0.1.0-preview-win-x64
