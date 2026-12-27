@@ -32,7 +32,11 @@ public partial class Desk : Window
         icon.DoubleClick+=(_,_)=>Restore();
         Closed+=(_,_)=>{CloseChannel();life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();icon.Dispose();PanelWeb.Dispose();};
         timer.Tick+=async (_,_)=>await Tick();
-        Loaded+=async (_,_)=>{await Tick();timer.Start();};
+        Loaded+=async (_,_)=>{
+            if(server!=null && channel==null && cfg.PushToken!="")StartChannel(cfg.PushToken);
+            await Tick();
+            if(!life.IsCancellationRequested)timer.Start();
+        };
     }
     void Restore(){Show();WindowState=WindowState.Normal;Activate();icon.Visible=false;}
     void Tray(object sender,RoutedEventArgs e){icon.Visible=true;Hide();}
@@ -50,7 +54,7 @@ public partial class Desk : Window
             server=new(cfg);
             PushOptions.Visibility=Visibility.Visible;
             LinkState.Text="Desconectado";
-            if(cfg.PushToken!="")StartChannel(cfg.PushToken);
+
         }
     }
     Uri BaseUrl()=>HomeAssistant.Validate(Address.Text,Lan.IsChecked==true);

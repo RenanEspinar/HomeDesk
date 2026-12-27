@@ -103,7 +103,7 @@ public partial class Desk
     {
         popup?.Close();
         var area=SystemParameters.WorkArea;
-        var toast=new Window{Width=Math.Min(374, area.Width),SizeToContent=SizeToContent.Height,
+        var toast=new Window{MaxHeight=area.Height-28,Width=Math.Min(374, area.Width),SizeToContent=SizeToContent.Height,
             WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,Topmost=true,
             ShowInTaskbar=false,ShowActivated=false,Focusable=false,Background=Brushes.Transparent,
             AllowsTransparency=true,WindowStartupLocation=WindowStartupLocation.Manual};
