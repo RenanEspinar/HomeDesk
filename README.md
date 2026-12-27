@@ -1,4 +1,12 @@
-# HomeDesk · Windows
+<p align="center"><img src="assets/HomeDesk.png" width="112" alt="HomeDesk"></p>
+
+<h1 align="center">HomeDesk para Windows</h1>
+
+<p align="center"><a href="https://github.com/RenanEspinar/HomeDesk/releases/download/v0.6.1-preview/HomeDesk-Setup.exe">Descargar instalador x64</a> · <a href="https://github.com/RenanEspinar/HomeDesk/releases/download/v0.6.1-preview/HomeDesk-0.6.1-portable-win-x64.zip">Versión portátil</a> · <a href="https://github.com/RenanEspinar/HomeDesk/releases/tag/v0.6.1-preview">Verificación SHA-256</a></p>
+
+Abrí tu dashboard de Home Assistant al iniciar Windows. Desde el menú lateral de la app, **HomeDesk** reúne las opciones del equipo. También podés usar **Ctrl + ,** para configurar sensores, avisos y controles. **F11** alterna la pantalla completa.
+
+**0.6.1 Preview** · La aplicación y el instalador aún no tienen firma digital de editor. Descargalos únicamente desde las publicaciones de RenanEspinar/HomeDesk. Cerrá la versión anterior desde la bandeja antes de actualizar.
 
 Panel de Home Assistant y sensores para una PC o portátil. Versión preliminar independiente para Windows 10 2004 o posterior y Windows 11, x64. Sin relación oficial con Home Assistant. No requiere HomeCar, MQTT ni una instalación local de .NET.
 
@@ -11,11 +19,11 @@ Si ya vinculaste la PC, HomeDesk abre el dashboard sin barras propias. Los perfi
 - **F11** alterna pantalla completa. **Esc** sale. Podés elegir cómo iniciar y recordar la última vista en Configuración → Dashboard. Se guardan rutas de Lovelace y paneles personalizados con guion, sin parámetros ni fragmentos.
 - Si falla la navegación, revisá la conexión y volvé a pulsar **Ir al dashboard**. Siempre podés abrir los ajustes desde la bandeja.
 
-## Probar la versión privada
+## Instalación y verificación
 
-1. Abrí [Actions → Windows portable](https://github.com/RenanEspinar/HomeDesk/actions/workflows/windows.yml) con tu sesión de GitHub. Elegí la última ejecución exitosa y descargá **HomeDesk-0.6.0-preview-win-x64** en Artifacts. El archivo se conserva hasta 60 días.
-2. Extraé la carpeta completa. La versión preliminar no tiene firma de editor. Compará el resultado de `Get-FileHash .\HomeDesk.exe -Algorithm SHA256` con el SHA-256 del resumen de la ejecución en Actions y HomeDesk.exe.sha256 para detectar errores de copia. El hash del mismo paquete no sustituye una firma. No desactives protecciones de Windows.
-3. Elegí **HomeDesk-Setup.exe** para instalar en tu perfil sin derechos de administrador o **HomeDesk.exe** para probar la versión portátil. Compará también el SHA-256 del instalador con el resumen en GitHub. No abras los dos a la vez. Para el panel necesitás [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). El modo local permite revisar las métricas sin vincular nada.
+1. Descargá el instalador o el ZIP portátil y SHA256SUMS.txt desde la misma publicación. Compará el resultado de `Get-FileHash .\HomeDesk-Setup.exe -Algorithm SHA256` con el valor del instalador en ese archivo. Para la versión portátil usá el nombre del ZIP. No desactives las protecciones de Windows.
+2. Ejecutá el instalador en tu perfil o extraé el ZIP completo y abrí **HomeDesk.exe**. Usá una sola modalidad a la vez.
+3. El dashboard necesita [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Podés revisar las métricas locales antes de vincular el equipo.
 4. Escribí la URL base sin /lovelace ni rutas. Preferí HTTPS con certificado válido. HTTP solo se habilita manualmente para IPv4 privada o loopback y transmite datos y credenciales en claro. No uses HTTP en redes compartidas o remotas.
 5. **Ir al dashboard** inicia la sesión web normal de Home Assistant. Solo permite navegación en el mismo origen. No admite proveedores de inicio de sesión externos, ventanas emergentes, descargas ni permisos web. Por defecto la sesión web es independiente de los sensores.
 

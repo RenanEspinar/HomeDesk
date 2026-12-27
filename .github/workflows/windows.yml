@@ -25,6 +25,7 @@ jobs:
           ruby -ryaml -e "p YAML.load_file('test-package.yaml').keys"
           if ($LASTEXITCODE) { throw "Invalid YAML" }
           Copy-Item README.md,Metrics.ps1 out
+          Copy-Item assets out -Recurse
           [void][ScriptBlock]::Create((Get-Content Metrics.ps1 -Raw))
           Remove-Item out\*.pdb -ErrorAction SilentlyContinue
           $digest = (Get-FileHash out\HomeDesk.exe).Hash
@@ -77,7 +78,7 @@ jobs:
           "Setup SHA-256: $((Get-FileHash $installer).Hash)" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v6
         with:
-          name: HomeDesk-0.6.0-preview-win-x64
+          name: HomeDesk-0.6.1-preview-win-x64
           path: out/
           retention-days: 60
           if-no-files-found: error
@@ -97,3 +98,28 @@ jobs:
           cp fixture/test-package.yaml config/packages/homedesk.yaml
           printf 'homeassistant:\n  packages: !include_dir_named packages\n' >config/configuration.yaml
           docker run --rm -v "$PWD/config:/config" --entrypoint python ghcr.io/home-assistant/home-assistant:stable -m homeassistant --script check_config -c /config
+
+  publish:
+    needs: [build, home-assistant]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release HomeDesk 0.6.1-preview')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: HomeDesk-0.6.1-preview-win-x64
+          path: dist
+      - name: Publish tested Windows packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          mv HomeDesk-Setup.exe ../
+          rm HomeDesk-Setup.exe.sha256
+          zip -qr ../HomeDesk-0.6.1-portable-win-x64.zip .
+          cd ..
+          sha256sum HomeDesk-Setup.exe HomeDesk-0.6.1-portable-win-x64.zip > SHA256SUMS.txt
+          gh release create v0.6.1-preview HomeDesk-Setup.exe HomeDesk-0.6.1-portable-win-x64.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "HomeDesk 0.6.1 Preview · Windows x64" --notes "Dashboard de Home Assistant al iniciar, configuración desde el menú lateral (Ctrl + ,), pantalla completa (F11), sensores y avisos opcionales. Nuevo icono en la ventana, la bandeja y el instalador. Elegí el instalador o la versión portátil. Cerrá HomeDesk antes de actualizar. Aplicación independiente sin firma de editor. Verificá SHA256SUMS.txt antes de instalar."

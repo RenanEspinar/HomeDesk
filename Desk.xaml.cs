@@ -16,7 +16,7 @@ public partial class Desk : Window
     HomeAssistant? server;
     CancellationTokenSource life=new(), geoLife=new();
     readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromSeconds(5)};
-    readonly Forms.NotifyIcon icon=new(){Icon=System.Drawing.SystemIcons.Application,Text="HomeDesk"};
+    readonly Forms.NotifyIcon icon=new(){Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),Text="HomeDesk"};
     DateTime nextSend, nextGeo;
     bool busy, opening;
     Uri? origin;
@@ -45,7 +45,7 @@ public partial class Desk : Window
         bool paired=cfg.Hook!="";
         OpenFirst.IsChecked=cfg.DashboardFirst;RememberView.IsChecked=cfg.RememberDashboard;StartFull.IsChecked=cfg.FullDashboard;
         TitlePC.Text=cfg.Name;
-        Title=$"HomeDesk 0.6  ·  Perfil {Settings.Slot}  ·  {cfg.Name}";
+        Title=$"HomeDesk 0.6.1  ·  Perfil {Settings.Slot}  ·  {cfg.Name}";
         Setup.Visibility=paired?Visibility.Collapsed:Visibility.Visible;
         Paired.Visibility=paired?Visibility.Visible:Visibility.Collapsed;
         PcName.IsEnabled=Address.IsEnabled=Lan.IsEnabled=!paired;

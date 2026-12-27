@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using System.ServiceProcess;
 namespace HomeDesk;
 
-// Separate registration. No interaction with the desktop or incoming commands.
 sealed class MachineService:ServiceBase
 {
     readonly CancellationTokenSource stop=new();

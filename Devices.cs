@@ -81,7 +81,7 @@ partial class HomeAssistant
 
 static class ExtraSensors
 {
-    // Read usage timestamps only. Neither streams nor application names leave the PC.
+
     static bool? InUse(string device)
     {
         try

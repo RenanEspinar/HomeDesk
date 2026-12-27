@@ -1,4 +1,3 @@
-# Windows PowerShell 5.1. Run as administrator only on the PC you manage.
 #Requires -RunAsAdministrator
 param([switch]$Remove)
 $ErrorActionPreference = 'Stop'
@@ -38,7 +37,7 @@ Copy-Item -LiteralPath $source -Destination $exe
 Add-Type -AssemblyName System.Security
 $secret=Read-Host 'Temporary Home Assistant long-lived access token' -AsSecureString
 $id=[guid]::NewGuid().ToString('N')
-$body=@{device_id=$id;device_name="$env:COMPUTERNAME Metrics";app_name='HomeDesk Metrics';app_id='io.renanespinar.homedesk.metrics';app_version='0.5.0';os_name='Windows';manufacturer='HomeDesk';model='PC x64';supports_encryption=$false}|ConvertTo-Json
+$body=@{device_id=$id;device_name="$env:COMPUTERNAME Metrics";app_name='HomeDesk Metrics';app_id='io.renanespinar.homedesk.metrics';app_version='0.6.1';os_name='Windows';manufacturer='HomeDesk';model='PC x64';supports_encryption=$false}|ConvertTo-Json
 $headers=@{Authorization='Bearer '+[Net.NetworkCredential]::new('',$secret).Password}
 try {
     $link=Invoke-RestMethod -Method Post -Uri ($uri.AbsoluteUri+'api/mobile_app/registrations') -MaximumRedirection 0 -Body $body -ContentType 'application/json' -Headers $headers
