@@ -2,8 +2,8 @@
 SetupIconFile=assets\HomeDesk.ico
 AppId=RenanEspinar.HomeDesk
 AppName=HomeDesk
-AppVersion=0.6.1
-VersionInfoVersion=0.6.1.0
+AppVersion=0.7.0
+VersionInfoVersion=0.7.0.0
 AppPublisher=Renan Espinar
 DefaultDirName={localappdata}\Programs\HomeDesk
 DefaultGroupName=HomeDesk

@@ -68,6 +68,7 @@
       <CheckBox x:Name="StartFull" Click="SaveDisplay">Abrir en pantalla completa</CheckBox>
       <TextBlock TextWrapping="Wrap" Foreground="#B4CBDB" FontSize="13" Text="Ctrl + ,   Ajustes     ·     F11   Pantalla completa"/>
      </StackPanel></Border>
+     <Button Click="OpenWake" Margin="0,12,0,0">Encendido por red · Ethernet y Wi-Fi</Button>
      <Button x:Name="SyncButton" Click="SyncNow" Background="#116D67" Margin="0,14,0,8">Sincronizar ahora</Button>
      <Button Click="Forget">Desvincular este equipo</Button>
     </StackPanel>

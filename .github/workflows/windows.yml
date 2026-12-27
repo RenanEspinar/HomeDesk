@@ -50,7 +50,9 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: ha-contract
-          path: test-package.yaml
+          path: |
+            test-package.yaml
+            test-wake.yaml
           retention-days: 1
       - name: Package and smoke-test per-user setup
         shell: pwsh
@@ -78,7 +80,7 @@ jobs:
           "Setup SHA-256: $((Get-FileHash $installer).Hash)" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v6
         with:
-          name: HomeDesk-0.6.1-preview-win-x64
+          name: HomeDesk-0.7.0-preview-win-x64
           path: out/
           retention-days: 60
           if-no-files-found: error
@@ -95,20 +97,21 @@ jobs:
       - name: Check generated YAML against Home Assistant stable
         run: |
           mkdir -p config/packages
+          cp fixture/test-wake.yaml config/packages/homedesk_wake.yaml
           cp fixture/test-package.yaml config/packages/homedesk.yaml
           printf 'homeassistant:\n  packages: !include_dir_named packages\n' >config/configuration.yaml
           docker run --rm -v "$PWD/config:/config" --entrypoint python ghcr.io/home-assistant/home-assistant:stable -m homeassistant --script check_config -c /config
 
   publish:
     needs: [build, home-assistant]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release HomeDesk 0.6.1-preview')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release HomeDesk 0.7.0-preview')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: HomeDesk-0.6.1-preview-win-x64
+          name: HomeDesk-0.7.0-preview-win-x64
           path: dist
       - name: Publish tested Windows packages
         env:
@@ -119,7 +122,7 @@ jobs:
           cd dist
           mv HomeDesk-Setup.exe ../
           rm HomeDesk-Setup.exe.sha256
-          zip -qr ../HomeDesk-0.6.1-portable-win-x64.zip .
+          zip -qr ../HomeDesk-0.7.0-portable-win-x64.zip .
           cd ..
-          sha256sum HomeDesk-Setup.exe HomeDesk-0.6.1-portable-win-x64.zip > SHA256SUMS.txt
-          gh release create v0.6.1-preview HomeDesk-Setup.exe HomeDesk-0.6.1-portable-win-x64.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "HomeDesk 0.6.1 Preview · Windows x64" --notes "Dashboard de Home Assistant al iniciar, configuración desde el menú lateral (Ctrl + ,), pantalla completa (F11), sensores y avisos opcionales. Nuevo icono en la ventana, la bandeja y el instalador. Elegí el instalador o la versión portátil. Cerrá HomeDesk antes de actualizar. Aplicación independiente sin firma de editor. Verificá SHA256SUMS.txt antes de instalar."
+          sha256sum HomeDesk-Setup.exe HomeDesk-0.7.0-portable-win-x64.zip > SHA256SUMS.txt
+          gh release create v0.7.0-preview HomeDesk-Setup.exe HomeDesk-0.7.0-portable-win-x64.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "HomeDesk 0.7.0 Preview · Windows x64" --notes "Encendido por Ethernet y Wi-Fi. Abrí Estudio → Encendido para consultar MAC, energía y suspensión y generar el paquete de Home Assistant. Instalalo en el servidor para obtener el botón Despertar y el interruptor con estado por ping. El apagado es opcional y requiere confirmación en la PC. La reactivación depende del equipo y de la red. Versión preliminar sin firma de editor. Verificá SHA256SUMS.txt antes de instalar."

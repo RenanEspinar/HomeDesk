@@ -230,6 +230,7 @@ public partial class Desk
             choice.IsEnabled=slot!=Settings.Slot;
         }
         AddPlus(Page("Más","Integraciones y privacidad"),status);
+        WakePage(Page("Encendido","Encendido por red   /   WoL y WoWLAN"));
         tabs.SelectedIndex=index;
         window.Show();
     }

@@ -45,7 +45,7 @@ public partial class Desk : Window
         bool paired=cfg.Hook!="";
         OpenFirst.IsChecked=cfg.DashboardFirst;RememberView.IsChecked=cfg.RememberDashboard;StartFull.IsChecked=cfg.FullDashboard;
         TitlePC.Text=cfg.Name;
-        Title=$"HomeDesk 0.6.1  ·  Perfil {Settings.Slot}  ·  {cfg.Name}";
+        Title=$"HomeDesk 0.7.0  ·  Perfil {Settings.Slot}  ·  {cfg.Name}";
         Setup.Visibility=paired?Visibility.Collapsed:Visibility.Visible;
         Paired.Visibility=paired?Visibility.Visible:Visibility.Collapsed;
         PcName.IsEnabled=Address.IsEnabled=Lan.IsEnabled=!paired;

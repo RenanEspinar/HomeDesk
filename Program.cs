@@ -29,7 +29,7 @@ static class Program
                 desk.ShowNotice("Prueba","Aviso de prueba de HomeDesk");
                 desk.Close();
                 Directory.Delete(Settings.Folder,true);
-                File.WriteAllText("self-test.txt","PASS: dashboard routes and menu, WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions, quick panel, widgets, JPEG framing, actions, Studio, DPAPI profile isolation, rule transitions, lighting, Assist, aliases, permissions, hotkeys, export and media package.");
+                File.WriteAllText("self-test.txt","PASS: Wake on LAN, dashboard routes and menu, WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions, quick panel, widgets, JPEG framing, actions, Studio, DPAPI profile isolation, rule transitions, lighting, Assist, aliases, permissions, hotkeys, export and media package.");
                 return 0;
             }
             catch(Exception ex){File.WriteAllText("self-test.txt",ex.ToString());return 1;}
@@ -79,6 +79,19 @@ static class Program
         cfg.Extra.Plus.Notify="notify.mobile_app_test";cfg.Extra.Plus.Password="secret-sentinel";
         Assert(Portable.Export(cfg.Extra).Safe()&&!JsonSerializer.Serialize(Portable.Export(cfg.Extra)).Contains("secret-sentinel"));
         Assert(!MusicLink.Package(cfg).Contains("secret-sentinel"));
+        var nic=new WakeAdapter("Wi-Fi","Wireless","Wi-Fi","02:00:00:00:00:01","192.168.1.93",26,"Activado",true);
+        Assert(Wake.Broadcast(nic.Host,26)=="192.168.1.127"&&Wake.Broadcast("10.1.2.3",16)=="10.1.255.255");
+        Assert(Wake.Broadcast("8.8.8.8",24)==""&&Wake.Broadcast("192.168.1.255",24)==""&&Wake.Broadcast("10.0.0.4",32)=="");
+        Assert(Wake.Match("Other\r\nWireless\r\n","Wireless")=="Sí"&&Wake.Match("","Wireless")=="Sin datos");
+        Assert(!Wake.Package(cfg,nic,"").Contains("shutdown"));
+        foreach(var bad in new[]{"notify.fake","notify.mobile_app_x\ninvalid","notify.mobile_app_"})
+        {
+            try{Wake.Package(cfg,nic,bad);throw new Exception("Invalid notify accepted");}catch(ArgumentException){}
+        }
+        var wake=Wake.Package(cfg,nic,cfg.Extra.Plus.Notify);
+        Assert(wake.Contains("homedesk_command: shutdown")&&wake.Contains("wake_on_lan.send_magic_packet")&&!wake.Contains("secret-sentinel"));
+        File.WriteAllText("test-wake.yaml",wake);
+        if(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true")await Wake.Inspect().WaitAsync(TimeSpan.FromSeconds(20));
         File.WriteAllText("test-package.yaml",MusicLink.Package(cfg));
         var reply=Notice.Parse(JsonSerializer.Deserialize<JsonElement>("""{"id":1,"type":"event","event":{"message":"homedesk","data":{"homedesk_command":"tts","value":"Hello"}}}"""));
         Assert(reply?.Argument=="Hello" && !cfg.Extra.Plus.Tts);

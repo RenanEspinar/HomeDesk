@@ -2,13 +2,25 @@
 
 <h1 align="center">HomeDesk para Windows</h1>
 
-<p align="center"><a href="https://github.com/RenanEspinar/HomeDesk/releases/download/v0.6.1-preview/HomeDesk-Setup.exe">Descargar instalador x64</a> · <a href="https://github.com/RenanEspinar/HomeDesk/releases/download/v0.6.1-preview/HomeDesk-0.6.1-portable-win-x64.zip">Versión portátil</a> · <a href="https://github.com/RenanEspinar/HomeDesk/releases/tag/v0.6.1-preview">Verificación SHA-256</a></p>
+<p align="center"><a href="https://github.com/RenanEspinar/HomeDesk/releases/download/v0.7.0-preview/HomeDesk-Setup.exe">Descargar instalador x64</a> · <a href="https://github.com/RenanEspinar/HomeDesk/releases/download/v0.7.0-preview/HomeDesk-0.7.0-portable-win-x64.zip">Versión portátil</a> · <a href="https://github.com/RenanEspinar/HomeDesk/releases/tag/v0.7.0-preview">Verificación SHA-256</a></p>
 
 Abrí tu dashboard de Home Assistant al iniciar Windows. Desde el menú lateral de la app, **HomeDesk** reúne las opciones del equipo. También podés usar **Ctrl + ,** para configurar sensores, avisos y controles. **F11** alterna la pantalla completa.
 
-**0.6.1 Preview** · La aplicación y el instalador aún no tienen firma digital de editor. Descargalos únicamente desde las publicaciones de RenanEspinar/HomeDesk. Cerrá la versión anterior desde la bandeja antes de actualizar.
+**0.7.0 Preview** · La aplicación y el instalador aún no tienen firma digital de editor. Descargalos únicamente desde las publicaciones de RenanEspinar/HomeDesk. Cerrá la versión anterior desde la bandeja antes de actualizar.
 
 Panel de Home Assistant y sensores para una PC o portátil. Versión preliminar independiente para Windows 10 2004 o posterior y Windows 11, x64. Sin relación oficial con Home Assistant. No requiere HomeCar, MQTT ni una instalación local de .NET.
+
+## Encendido por red · 0.7
+
+En **Ctrl + , → Estudio → Encendido**, elegí Ethernet (WoL) o Wi-Fi (WoWLAN). El asistente lee MAC, IPv4 y prefijo, calcula la dirección de difusión y consulta Magic Packet, los estados de suspensión, dispositivos configurables, dispositivos habilitados y la última reactivación. No modifica Windows ni la BIOS. «Sin datos» o «No figura» no descartan compatibilidad. Puede haber dispositivos virtuales o nombres distintos entre el controlador y powercfg.
+
+1. Usá una tarjeta física conectada a la misma red local que Home Assistant. Reservá la IP en el router y verificá que la MAC siga siendo la misma si Windows usa direcciones aleatorias. Revisá la configuración de reactivación en UEFI y en el controlador. No abras puertos en Internet.
+2. Elegí **Guardar paquete YAML**. Por defecto el envío es solo de encendido. Para solicitar apagado desde el interruptor, marcá la opción e ingresá la acción exacta `notify.mobile_app_...` de esta PC. Requiere avisos conectados, permiso de energía en Centro rápido y confirmación local. El archivo contiene IP y MAC, sin credenciales.
+3. Copiá el YAML a `config/packages/` en HA. Si todavía no usás paquetes, incorporá `packages: !include_dir_named packages` dentro de la sección `homeassistant:` en configuration.yaml. Si ya los usás, respetá tu estructura existente. Reemplazá el paquete anterior de esta PC al cambiar de adaptador. Verificá la configuración y reiniciá HA.
+4. Buscá el botón **Despertar** y el interruptor **HomeDesk** con el nombre de tu PC. El botón siempre envía el paquete, incluso si el ping se equivoca. El interruptor usa ping desde el servidor. Un firewall que bloquee ICMP, un host sin ping o un equipo que siga respondiendo suspendido pueden dar un estado incorrecto.
+5. Con la laptop enchufada, suspendela y pulsá Despertar desde el teléfono. Consultá **Actualizar diagnóstico** al volver. Probá hibernación y apagado por separado. La red debe permitir difusión UDP 9. WoWLAN depende del firmware, del controlador y de que la tarjeta siga asociada. No se garantiza encendido desde apagado completo.
+
+[Integración Wake on LAN](https://www.home-assistant.io/integrations/wake_on_lan/) · [Diagnóstico de energía en Windows](https://learn.microsoft.com/windows-hardware/design/device-experiences/powercfg-command-line-options)
 
 ## Dashboard · 0.6
 
@@ -110,7 +122,7 @@ data:
 
 Para actualizar, cerrá la versión anterior desde la bandeja y extraé el nuevo ZIP en una carpeta estable. Se conserva la configuración. No ejecutes varias versiones a la vez.
 
-**Mi PC → Avisos y control → Activar avisos emergentes** conecta el canal con un token del mismo usuario que registró la PC. También habilita el acceso autenticado desde favoritos y cámaras. Usá HTTPS. Los controles remotos son opcionales.
+**Configuración → Avisos y control → Activar avisos emergentes** conecta el canal con un token del mismo usuario que registró la PC. También habilita el acceso autenticado desde favoritos y cámaras. Usá HTTPS. Los controles remotos son opcionales.
 
 Abrí **Centro rápido** en la barra superior. Completá los ajustes, desplazate hasta **Guardar cambios** y guardá antes de probar. El panel se cierra con Esc.
 
@@ -160,7 +172,7 @@ Hasta tres botones. Usá identificadores simples y únicos. No se abren enlaces 
 
 ## Avisos emergentes y controles
 
-1. Si ya usás 0.1, cerrá la aplicación anterior antes de abrir la nueva. Se conserva el registro de tu PC. En **Mi PC → Avisos y control**, pulsá **Probar aviso** para ver una prueba local, sin consultar el servidor.
+1. Si ya usás 0.1, cerrá la aplicación anterior antes de abrir la nueva. Se conserva el registro de tu PC. En **Configuración → Avisos y control**, pulsá **Probar aviso** para ver una prueba local, sin consultar el servidor.
 2. Para recibir mensajes, ingresá un token de larga duración del **mismo usuario** que registró el dispositivo. Usá una cuenta no administradora y HTTPS. Pulsá **Activar avisos emergentes** y esperá «Conectado». HomeDesk guarda el token protegido con DPAPI y mantiene abierto un WebSocket saliente. HTTP no cifra el token, las órdenes ni los mensajes.
 3. Abrí Herramientas de desarrollador → Acciones en Home Assistant. Buscá la acción `notify.mobile_app_...` específica de tu PC. Sustituí `mi_pc` en los ejemplos. Si no aparece, recargá la página y comprobá Mobile App y el usuario.
 4. Probá primero un mensaje con HomeDesk en la bandeja. El aviso aparece unos 9 segundos, se cierra con un clic y el aviso más reciente sustituye al anterior. No es una notificación persistente del centro de actividades. No se almacenan mensajes pendientes mientras la aplicación está desconectada.
@@ -195,7 +207,7 @@ data:
 
 No se fuerza el cierre de aplicaciones. Guardá tu trabajo antes de aprobar. Enviar órdenes sin permisos no las activa. Cada solicitud admite un solo comando.
 
-Se ignoran repeticiones de audio en 350 ms y de bloqueo en 60 s. El mensaje debe ser exactamente `homedesk` y llevar el campo anidado del ejemplo. No se admiten comandos de consola ni ejecución de archivos. El envío no acredita que Windows haya realizado la acción. Para detener la recepción, pulsá **Desconectar avisos y controles**. Se eliminan el token local y permisos de control, sin detener los sensores. Revocá también el token en el perfil del servidor si ya no se usará. La acción puede seguir visible mientras exista el registro Mobile App.
+Se ignoran repeticiones de audio en 350 ms y de bloqueo en 60 s. El mensaje debe ser exactamente `homedesk` y llevar el campo anidado del ejemplo. El canal solo admite alias locales autorizados para abrir programas, sin argumentos ni comandos de consola. El envío no acredita que Windows haya realizado la acción. Para detener la recepción, pulsá **Desconectar avisos y controles**. Se eliminan el token local y permisos de control, sin detener los sensores. Revocá también el token en el perfil del servidor si ya no se usará. La acción puede seguir visible mientras exista el registro Mobile App.
 
 ## Qué se comparte
 
