@@ -1,0 +1,88 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+
+namespace HomeDesk;
+static class Program
+{
+    [STAThread]
+    static int Main(string[] args)
+    {
+        if(args.Contains("--self-test"))
+        {
+            try
+            {
+                Check().GetAwaiter().GetResult();
+                var app=new Application();
+                var desk=new Desk();
+                desk.Close();
+                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location contract.");
+                return 0;
+            }
+            catch(Exception ex){File.WriteAllText("self-test.txt",ex.ToString());return 1;}
+        }
+        using var mutex=new Mutex(true,@"Local\RenanEspinar.HomeDesk",out bool first);
+        if(!first){MessageBox.Show("HomeDesk ya está abierto. Revisá la bandeja del sistema.");return 0;}
+        try{return new Application().Run(new Desk());}
+        catch{MessageBox.Show("No se pudo iniciar HomeDesk. Revisá el acceso a %LOCALAPPDATA%\\HomeDesk.");return 1;}
+    }
+    static void Assert(bool ok){if(!ok)throw new Exception("Contract check failed");}
+    static async Task Check()
+    {
+        foreach(var bad in new[]{"http://example.org","https://a@b","https://ha.test/path","file:///temp","http://172.32.1.2"})
+        {
+            try{HomeAssistant.Validate(bad,true);throw new Exception("Invalid URL accepted");}catch(ArgumentException){}
+        }
+        var uri=HomeAssistant.Validate("http://192.168.1.9:8123",true);
+        Assert(!HomeAssistant.SameOrigin(uri,"http://192.168.1.9:8888/"));
+        Assert(Computer.Read().Any(r=>r.Id=="memory"));
+        var mock=new Fake();
+        var cfg=new Settings{Address="https://ha.test/"};
+        using var api=new HomeAssistant(cfg,mock);
+        await api.Pair("fixture",default);
+        Assert(cfg.Hook=="test");
+        var protectedBytes=System.Security.Cryptography.ProtectedData.Protect(new byte[]{42},null,System.Security.Cryptography.DataProtectionScope.CurrentUser);
+        Assert(System.Security.Cryptography.ProtectedData.Unprotect(protectedBytes,null,System.Security.Cryptography.DataProtectionScope.CurrentUser)[0]==42);
+        var sample=new List<Reading>{new("battery","Batería",61,"battery","%","battery"),new("ac","Corriente",true,"power-plug",null,"plug")};
+        await api.Sync(sample,()=>{},default);
+        await api.Sync(sample,()=>{},default);
+        await api.Locate(new{gps=new[]{1.0,2.0},gps_accuracy=10},default);
+        Assert(mock.Count==2 && mock.Locations==1);
+    }
+    class Fake:HttpMessageHandler
+    {
+        public int Count, Locations;
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct)
+        {
+            var j=JsonSerializer.Deserialize<JsonElement>(await req.Content!.ReadAsStringAsync(ct));
+            string result;
+            if(req.RequestUri!.AbsolutePath=="/api/mobile_app/registrations")
+            {
+                Assert(req.Headers.Authorization?.Parameter=="fixture" && j.GetProperty("os_name").GetString()=="Windows");
+                result="""{"webhook_id":"test"}""";
+            }
+            else
+            {
+                Assert(req.RequestUri.AbsolutePath=="/api/webhook/test" && req.Headers.Authorization==null);
+                result="""{"success":true}""";
+                switch(j.GetProperty("type").GetString())
+                {
+                    case "register_sensor":Count++;break;
+                    case "update_sensor_states":
+                        Assert(j.GetProperty("data")[1].GetProperty("type").GetString()=="binary_sensor");
+                        result="""{"ac":{"success":true},"battery":{"success":true}}""";break;
+                    case "update_location":Locations++;break;
+                    default:throw new Exception();
+                }
+            }
+            return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(result)};
+        }
+    }
+}

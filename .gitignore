@@ -1,0 +1,6 @@
+bin/
+obj/
+out/
+.vs/
+self-test.txt
+*.user

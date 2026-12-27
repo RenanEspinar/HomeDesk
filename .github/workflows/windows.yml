@@ -1,0 +1,33 @@
+name: Windows portable
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish Windows x64
+        run: dotnet publish HomeDesk.csproj -c Release -r win-x64 --self-contained true -o out
+      - name: Test packaged app on Windows
+        shell: pwsh
+        run: |
+          $p = Start-Process .\out\HomeDesk.exe -ArgumentList '--self-test' -PassThru -Wait
+          if (Test-Path self-test.txt) { Get-Content self-test.txt }
+          if ($p.ExitCode -ne 0 -or !(Test-Path self-test.txt)) { throw "Self-test failed" }
+          Copy-Item README.md out
+          Remove-Item out\*.pdb -ErrorAction SilentlyContinue
+          (Get-FileHash out\HomeDesk.exe).Hash | Set-Content out\HomeDesk.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HomeDesk-0.1.0-preview-win-x64
+          path: out/
+          retention-days: 60
+          if-no-files-found: error
