@@ -77,7 +77,7 @@ jobs:
           "Setup SHA-256: $((Get-FileHash $installer).Hash)" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v6
         with:
-          name: HomeDesk-0.5.0-preview-win-x64
+          name: HomeDesk-0.6.0-preview-win-x64
           path: out/
           retention-days: 60
           if-no-files-found: error

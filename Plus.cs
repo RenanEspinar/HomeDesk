@@ -180,17 +180,20 @@ public partial class Desk
         if(origin==uri&&use==webLogin)return;
         if(injected!=null){web.RemoveScriptToExecuteOnDocumentCreated(injected);injected=null;}
         web.WebMessageReceived-=WebRequest;
-        web.Settings.IsWebMessageEnabled=use;
+        web.Settings.IsWebMessageEnabled=true;
         origin=uri;webLogin=use;
+        var script=MenuScript(uri);
         if(use)
         {
             var expected=JsonSerializer.Serialize(uri.GetLeftPart(UriPartial.Authority));
-            injected=await web.AddScriptToExecuteOnDocumentCreatedAsync(
-                "if(window===window.top && location.origin==="+expected+"){window.externalApp={getExternalAuth:s=>chrome.webview.postMessage(JSON.parse(s).callback),revokeExternalAuth:s=>chrome.webview.postMessage(JSON.parse(s).callback)};}");
-            if(!webLogin||origin!=uri||!Extra.AutoLogin){web.RemoveScriptToExecuteOnDocumentCreated(injected);injected=null;return;}
-            web.WebMessageReceived+=WebRequest;
+            script+="if(window===window.top && location.origin==="+expected+"){window.externalApp={getExternalAuth:s=>chrome.webview.postMessage(JSON.parse(s).callback),revokeExternalAuth:s=>chrome.webview.postMessage(JSON.parse(s).callback)};}";
         }
-        web.Navigate(uri.AbsoluteUri+(use?"?external_auth=1":""));
+        var id=await web.AddScriptToExecuteOnDocumentCreatedAsync(script);
+        if(origin!=uri||webLogin!=use||life.IsCancellationRequested){web.RemoveScriptToExecuteOnDocumentCreated(id);return;}
+        injected=id;
+        if(use)web.WebMessageReceived+=WebRequest;
+        var path=cfg.RememberDashboard&&uri.AbsoluteUri==cfg.Address?SafeRoute(uri,new Uri(uri,cfg.DashboardPath).AbsoluteUri):"";
+        web.Navigate(new Uri(uri,path).AbsoluteUri+(use?"?external_auth=1":""));
     }
     async void WebRequest(object? sender,Microsoft.Web.WebView2.Core.CoreWebView2WebMessageReceivedEventArgs e)
     {

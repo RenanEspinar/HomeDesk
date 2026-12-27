@@ -25,11 +25,11 @@ static class Program
                 Check().GetAwaiter().GetResult();
                 var app=new Application();
                 var desk=new Desk();
-                desk.CheckUi();
+                desk.CheckSurfaces();desk.CheckUi();
                 desk.ShowNotice("Prueba","Aviso de prueba de HomeDesk");
                 desk.Close();
                 Directory.Delete(Settings.Folder,true);
-                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions, quick panel, widgets, JPEG framing, actions, Studio, DPAPI profile isolation, rule transitions, lighting, Assist, aliases, permissions, hotkeys, export and media package.");
+                File.WriteAllText("self-test.txt","PASS: dashboard routes and menu, WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions, quick panel, widgets, JPEG framing, actions, Studio, DPAPI profile isolation, rule transitions, lighting, Assist, aliases, permissions, hotkeys, export and media package.");
                 return 0;
             }
             catch(Exception ex){File.WriteAllText("self-test.txt",ex.ToString());return 1;}
@@ -57,6 +57,10 @@ static class Program
             try{HomeAssistant.Validate(bad,true);throw new Exception("Invalid URL accepted");}catch(ArgumentException){}
         }
         var uri=HomeAssistant.Validate("http://192.168.1.9:8123",true);
+        Assert(Desk.SafeRoute(uri,"http://192.168.1.9:8123/dashboard-casa/luz?token=hidden#detail")=="/dashboard-casa/luz");
+        Assert(Desk.SafeRoute(uri,"http://192.168.1.9:8123/auth/authorize")=="");
+        Assert(Desk.SafeRoute(uri,"http://192.168.1.10:8123/lovelace/0")=="");
+        Assert(Desk.MenuScript(uri).Contains("homedesk.settings"));
         Assert(!HomeAssistant.SameOrigin(uri,"http://192.168.1.9:8888/"));
         Assert(Computer.Read().Any(r=>r.Id=="memory"));
         var mock=new Fake();

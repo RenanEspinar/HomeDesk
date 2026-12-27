@@ -31,6 +31,10 @@ class Settings
         Directory.CreateDirectory(Folder);
         File.WriteAllText(Path.Combine(Folder,"active"),slot.ToString());
     }
+    public bool DashboardFirst {get;set;}=true;
+    public bool RememberDashboard {get;set;}=true;
+    public bool FullDashboard {get;set;}
+    public string DashboardPath {get;set;}="";
     public string Address {get;set;}="";
     public string Name {get;set;}=Environment.MachineName;
     public string Id {get;set;}=Guid.NewGuid().ToString("N");
@@ -87,7 +91,7 @@ partial class HomeAssistant(Settings config, HttpMessageHandler? transport=null)
     public async Task Pair(string token,CancellationToken ct)
     {
         var d=await Send("/api/mobile_app/registrations",new {
-            app_id="io.renanespinar.homedesk",app_name="HomeDesk",app_version="0.5.0",
+            app_id="io.renanespinar.homedesk",app_name="HomeDesk",app_version="0.6.0",
             device_id=config.Id,device_name=config.Name,manufacturer="HomeDesk",model="PC x64",
             os_name="Windows",os_version=Environment.OSVersion.Version.ToString(),supports_encryption=false
         },ct,token);
@@ -98,7 +102,7 @@ partial class HomeAssistant(Settings config, HttpMessageHandler? transport=null)
     Task<JsonElement> Webhook(string type,object data,CancellationToken ct)=>
         Send("/api/webhook/"+Uri.EscapeDataString(config.Hook),new {type,data},ct);
     public Task EnablePush(CancellationToken ct)=>Webhook("update_registration",new {
-        app_version="0.5.0",device_name=config.Name,manufacturer="HomeDesk",model="PC x64",
+        app_version="0.6.0",device_name=config.Name,manufacturer="HomeDesk",model="PC x64",
         os_version=Environment.OSVersion.Version.ToString(),app_data=new {push_websocket_channel=true}
     },ct);
     public Task Locate(object position,CancellationToken ct)=>Webhook("update_location",position,ct);

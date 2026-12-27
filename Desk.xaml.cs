@@ -27,26 +27,25 @@ public partial class Desk : Window
         PcName.Text=cfg.Name;
         if(cfg.Address!=""){ Address.Text=cfg.Address; Lan.IsChecked=cfg.Address.StartsWith("http://"); }
         RefreshConfig();
-        icon.ContextMenuStrip=new Forms.ContextMenuStrip();
-        icon.ContextMenuStrip.Items.Add("Mostrar HomeDesk",null,(_,_)=>Restore());
-        icon.ContextMenuStrip.Items.Add("Salir",null,(_,_)=>Close());
-        icon.DoubleClick+=(_,_)=>Restore();
+        SetupNavigation();
         Closed+=(_,_)=>{DisposeExtras();CloseChannel();life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();icon.Dispose();PanelWeb.Dispose();};
         timer.Tick+=async (_,_)=>await Tick();
         Loaded+=async (_,_)=>{
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--tray")>=0)Tray(this,new RoutedEventArgs());
+            else if(server!=null&&cfg.DashboardFirst)Dashboard(this,new RoutedEventArgs());
             if(server!=null && channel==null && cfg.PushToken!="")StartChannel(cfg.PushToken);
             await Tick();
             if(!life.IsCancellationRequested)timer.Start();
         };
     }
-    void Restore(){Show();WindowState=WindowState.Normal;Activate();icon.Visible=false;}
+    void Restore(){Show();if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;Activate();}
     void Tray(object sender,RoutedEventArgs e){icon.Visible=true;Hide();}
     void RefreshConfig()
     {
         bool paired=cfg.Hook!="";
+        OpenFirst.IsChecked=cfg.DashboardFirst;RememberView.IsChecked=cfg.RememberDashboard;StartFull.IsChecked=cfg.FullDashboard;
         TitlePC.Text=cfg.Name;
-        Title=$"HomeDesk 0.5  ·  Perfil {Settings.Slot}  ·  {cfg.Name}";
+        Title=$"HomeDesk 0.6  ·  Perfil {Settings.Slot}  ·  {cfg.Name}";
         Setup.Visibility=paired?Visibility.Collapsed:Visibility.Visible;
         Paired.Visibility=paired?Visibility.Visible:Visibility.Collapsed;
         PcName.IsEnabled=Address.IsEnabled=Lan.IsEnabled=!paired;
@@ -89,7 +88,7 @@ public partial class Desk : Window
         }
         catch(Exception ex){Status.Text=Explain(ex);}
         finally{Secret.Clear();busy=false;if(server==null)Address.IsEnabled=PcName.IsEnabled=Lan.IsEnabled=LinkButton.IsEnabled=true;}
-        if(server!=null) await Tick(true);
+        if(server!=null){if(cfg.DashboardFirst)Dashboard(this,new RoutedEventArgs());await Tick(true);}
     }
     async Task Tick(bool force=false)
     {
@@ -161,7 +160,7 @@ public partial class Desk : Window
         catch{MessageBox.Show("No se pudo completar el borrado. Eliminá la integración en el servidor y la carpeta local de HomeDesk.");}
         Close();
     }
-    void Local(object sender,RoutedEventArgs e){PanelWeb.Visibility=Visibility.Collapsed;LocalPage.Visibility=Visibility.Visible;}
+    void Local(object sender,RoutedEventArgs e){ShowSurface(false);}
     async void Dashboard(object sender,RoutedEventArgs e)
     {
         if(opening)return;
@@ -176,14 +175,17 @@ public partial class Desk : Window
                 await PanelWeb.EnsureCoreWebView2Async(env);
                 var web=PanelWeb.CoreWebView2 ?? throw new InvalidOperationException();
                 web.Settings.AreHostObjectsAllowed=false;web.Settings.IsWebMessageEnabled=false;
+                web.SourceChanged+=(_,_)=>RememberRoute(web.Source);
+                web.WebMessageReceived+=PanelCommand;
                 web.NewWindowRequested+=(_,args)=>args.Handled=true;
                 web.DownloadStarting+=(_,args)=>args.Cancel=true;
                 web.PermissionRequested+=(_,args)=>args.State=CoreWebView2PermissionState.Deny;
                 web.NavigationStarting+=(_,args)=>{if(origin==null?args.Uri!="about:blank":!HomeAssistant.SameOrigin(origin,args.Uri))args.Cancel=true;};
                 web.NavigationCompleted+=(_,args)=>{if(!args.IsSuccess&&args.WebErrorStatus!=Microsoft.Web.WebView2.Core.CoreWebView2WebErrorStatus.OperationCanceled){origin=null;Status.Text="No se pudo abrir el panel. Verificá la conexión y la dirección.";Local(this,new RoutedEventArgs());}};
             }
-            LocalPage.Visibility=Visibility.Collapsed;PanelWeb.Visibility=Visibility.Visible;
+            ShowSurface(true);
             await NavigateHome(uri);
+            if(PanelWeb.IsVisible)PanelWeb.Focus();
         }
         catch(Exception ex){Status.Text=ex is ArgumentException?ex.Message:"Comprobá la instalación de Microsoft Edge WebView2 Runtime.";Local(sender,e);}
         finally{opening=false;}
