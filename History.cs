@@ -86,6 +86,9 @@ public partial class Desk
                 {
                     var next=r.Source switch
                     {
+                        "@time"=>DateTime.Now.ToString("HH:mm",System.Globalization.CultureInfo.InvariantCulture),
+                        "@lock"=>locked?"on":"off",
+                        "@display"=>monitor switch{0=>"off",1=>"on",2=>"dim",_=>"unknown"},
                         "@app"=>Activity.App(),
                         "@full"=>Activity.Full()?"on":"off",
                         "@ac"=>SystemInformation.PowerStatus.PowerLineStatus switch {PowerLineStatus.Online=>"on",PowerLineStatus.Offline=>"off",_=>"unknown"},
@@ -94,7 +97,9 @@ public partial class Desk
                     if(ct.IsCancellationRequested||!cfg.Extra.Rules.Contains(r))return;
                     var old=lastStates.GetValueOrDefault(r);lastStates[r]=next;
                     long now=Environment.TickCount64;
-                    if(!r.Fires(old,next)||now-fired.GetValueOrDefault(r,-30000)<30000)return;
+                    if(!r.Fires(old,next)||now-fired.GetValueOrDefault(r,-86400000)<r.Cooldown*1000L)return;
+                    if(r.Condition!=""&&!string.Equals(await server.State(r.Condition,ct,true),r.Required,StringComparison.OrdinalIgnoreCase))return;
+                    if(ct.IsCancellationRequested||!cfg.Extra.Rules.Contains(r))return;
                     fired[r]=now;
                     if(r.Action=="Avisar")AcceptNotice(new("Regla de HomeDesk",r.Target,""));
                     else if(r.Action=="Cámara")OpenCamera(true);

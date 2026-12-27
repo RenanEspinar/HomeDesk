@@ -30,6 +30,27 @@ jobs:
           $digest = (Get-FileHash out\HomeDesk.exe).Hash
           $digest | Set-Content out\HomeDesk.exe.sha256
           "HomeDesk.exe SHA-256: $digest" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+      - name: Validate optional LocalService lifecycle on the Windows runner
+        shell: pwsh
+        run: |
+          $dir = New-Item -ItemType Directory -Path "$env:ProgramFiles\HomeDeskCi"
+          Copy-Item out\HomeDesk.exe $dir
+          $binary = '"' + $dir.FullName + '\HomeDesk.exe" --machine-service'
+          sc.exe create HomeDeskMetrics binPath= $binary start= demand obj= 'NT AUTHORITY\LocalService'
+          if ($LASTEXITCODE) { throw 'service creation failed' }
+          try {
+            Start-Service HomeDeskMetrics
+            Start-Sleep -Seconds 2
+            if ((Get-Service HomeDeskMetrics).Status -ne 'Running') { throw 'service stopped' }
+          } finally {
+            Stop-Service HomeDeskMetrics -ErrorAction SilentlyContinue
+            sc.exe delete HomeDeskMetrics
+          }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ha-contract
+          path: test-package.yaml
+          retention-days: 1
       - name: Package and smoke-test per-user setup
         shell: pwsh
         run: |
@@ -60,3 +81,19 @@ jobs:
           path: out/
           retention-days: 60
           if-no-files-found: error
+
+  home-assistant:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: ha-contract
+          path: fixture
+      - name: Check generated YAML against Home Assistant stable
+        run: |
+          mkdir -p config/packages
+          cp fixture/test-package.yaml config/packages/homedesk.yaml
+          printf 'homeassistant:\n  packages: !include_dir_named packages\n' >config/configuration.yaml
+          docker run --rm -v "$PWD/config:/config" --entrypoint python ghcr.io/home-assistant/home-assistant:stable -m homeassistant --script check_config -c /config

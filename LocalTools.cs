@@ -33,7 +33,7 @@ public partial class Desk
         Path.GetExtension(path).Equals(ext,StringComparison.OrdinalIgnoreCase)&&
         new DriveInfo(Path.GetPathRoot(path)!).DriveType==DriveType.Fixed;
     static bool AllowedFile(LocalFile f,string ext)=>LocalPath(f.Path,ext)&&File.Exists(f.Path)&&Digest(f.Path)==f.Hash;
-    static bool GoodAlias(string alias)=>Regex.IsMatch(alias,@"\A[a-z][a-z0-9_]{0,30}\z");
+    internal static bool GoodAlias(string alias)=>Regex.IsMatch(alias,@"\A[a-z][a-z0-9_]{0,30}\z");
     void LocalProgram(string command,string alias)
     {
         if(!DesktopActive()||!GoodAlias(alias)||Environment.TickCount64-lastLaunch<3500)return;

@@ -11,7 +11,14 @@ namespace HomeDesk;
 
 record Rule(string Source,string Match,string Action,string Target)
 {
-    internal bool Valid()=> (Options.Valid(Source)||Source is "@app" or "@full" or "@ac") &&
+    public string Condition {get;init;}="";
+    public string Required {get;init;}="on";
+    public int Cooldown {get;init;}=30;
+    static bool Number(string v,out double n)=>double.TryParse(v,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out n)&&double.IsFinite(n);
+    internal bool Valid()=> (Options.Valid(Source)||Source is "@app" or "@full" or "@ac" or "@time" or "@lock" or "@display") &&
+        (Source!="@time"||TimeOnly.TryParseExact(Match,"HH:mm",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out _)) &&
+        (Condition==""||Options.Valid(Condition)&&Required.Length is >0 and <=80) && Cooldown is >=1 and <=86400 &&
+        (!(Match.StartsWith(">")||Match.StartsWith("<"))||Number(Match[1..],out _)) &&
         Match.Length is >0 and <=80 && Action switch{
             "Avisar"=>Target.Length is >0 and <=180,
             "Cámara"=>Target=="",
@@ -19,8 +26,16 @@ record Rule(string Source,string Match,string Action,string Target)
             "Escena"=>Target.StartsWith("scene.")&&Options.Valid(Target),
             _=>false
         };
-    internal bool Fires(string? old,string next)=>old!=null&&old!="unknown"&&old!="unavailable"&&
-        !old.Equals(Match,StringComparison.OrdinalIgnoreCase)&&next.Equals(Match,StringComparison.OrdinalIgnoreCase);
+    internal bool Fires(string? old,string next)
+    {
+        if(old is null or "unknown" or "unavailable" || next is "unknown" or "unavailable")return false;
+        if(Match.StartsWith(">")||Match.StartsWith("<"))
+        {
+            if(!Number(old,out var before)||!Number(next,out var after)||!Number(Match[1..],out var limit))return false;
+            return Match[0]=='>'?before<=limit&&after>limit:before>=limit&&after<limit;
+        }
+        return !old.Equals(Match,StringComparison.OrdinalIgnoreCase)&&next.Equals(Match,StringComparison.OrdinalIgnoreCase);
+    }
 }
 partial class HomeAssistant
 {

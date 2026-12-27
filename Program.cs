@@ -83,6 +83,8 @@ static class Program
         var rule=new Rule("binary_sensor.test","on","Encender","light.sala");
         Assert(rule.Valid()&&!rule.Fires(null,"on")&&rule.Fires("off","on")&&!rule.Fires("on","on"));
         Assert(!(rule with {Target="lock.front"}).Valid());
+        Assert((rule with {Match=">25"}).Fires("25","26")&&!(rule with {Match="<20"}).Fires("10","8"));
+        Assert(!(rule with {Source="@time",Match="25:00"}).Valid());
         Assert(Settings.Profile(1)!=Settings.Profile(2));
         var profileA=new Settings{Name="Workshop",PushToken="test-unique-private-A"};
         var profileB=new Settings{Name="Apartment",PushToken="test-unique-private-B"};

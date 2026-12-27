@@ -76,8 +76,11 @@ public partial class Desk
         }
         var rules=Page("Reglas","Cuando cambie un estado");
         Info(rules,"Hasta 12 reglas locales. Se evalúan cada 5 s con el canal habilitado. Una regla nueva espera el primer cambio.");
-        var src=Input(rules,"Entidad o evento local · @app, @full o @ac","binary_sensor.movimiento");
-        var match=Input(rules,"Al entrar en este valor · on, off o nombre de proceso sin .exe","on");
+        var src=Input(rules,"Entidad o @app, @full, @ac, @time, @lock, @display","binary_sensor.movimiento");
+        var match=Input(rules,"Valor, hora HH:mm, umbral >25 o <20, o proceso sin .exe","on");
+        var guard=Input(rules,"Condición adicional · otra entidad (opcional)");
+        var requiredState=Input(rules,"Estado requerido de esa entidad","on");
+        var cooldown=Input(rules,"Espera mínima entre ejecuciones (1–86400 segundos)","30");
         var act=Pick(rules,"Acción",new[]{"Avisar","Encender","Apagar","Escena","Cámara"});
         var dest=Input(rules,"Texto del aviso o entidad de destino · para Cámara se usa la cámara guardada","Movimiento detectado");
         var items=new StackPanel();
@@ -89,7 +92,7 @@ public partial class Desk
             {
                 var row=new DockPanel();
                 var remove=Chip("Eliminar");DockPanel.SetDock(remove,Dock.Right);row.Children.Add(remove);
-                row.Children.Add(Caption($"{r.Source}  →  {r.Match}    ·    {r.Action}  {r.Target}"));
+                row.Children.Add(Caption($"{r.Source}  →  {r.Match}    ·    {r.Action}  {r.Target}   ·   {r.Cooldown}s  {(r.Condition==""?"":"si "+r.Condition+" = "+r.Required)}"));
                 remove.Click+=(_,_)=>{
                     opts.Rules.Remove(r);lastStates.Remove(r);fired.Remove(r);
                     try{cfg.Save();Refresh();}catch{status.Text="No se pudo guardar la eliminación.";}
@@ -98,7 +101,7 @@ public partial class Desk
             }
         }
         Do(rules,"Agregar y activar regla",()=>{
-            var r=new Rule(src.Text.Trim(),match.Text.Trim(),(string)act.SelectedItem,act.SelectedIndex==4?"":dest.Text.Trim());
+            var r=new Rule(src.Text.Trim(),match.Text.Trim(),(string)act.SelectedItem,act.SelectedIndex==4?"":dest.Text.Trim()){Condition=guard.Text.Trim(),Required=requiredState.Text.Trim(),Cooldown=int.Parse(cooldown.Text)};
             if(!r.Valid()||opts.Rules.Contains(r)||opts.Rules.Count>=12)status.Text="Revisá los campos, duplicados y el límite de 12 reglas.";
             else if(r.Action=="Cámara"&&(!opts.AutoCamera||opts.Camera==""))status.Text="Activá la cámara automática en Centro rápido.";
             else if(r.Source=="@app"&&!opts.Foreground)status.Text="Activá Proceso activo en Windows para esta regla.";
