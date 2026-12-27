@@ -99,8 +99,8 @@ public partial class Desk
     async void DeckAction(int slot)
     {
         if(!cfg.Extra.Deck||!DesktopActive())return;
-        if(slot==9){BringHere();return;}
         if(!await VerifyHello())return;
+        if(slot==9){BringHere();return;}
         if(slot==8){OpenStudio(2);return;}
         if(slot==7){OpenCamera(false);return;}
         var ids=Options.Entities(cfg.Extra.Favorites);

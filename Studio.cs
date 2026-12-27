@@ -20,7 +20,7 @@ public partial class Desk
     }
     internal void OpenStudio(int index=0)
     {
-        if(studio!=null){studio.Activate();return;}
+        if(studio!=null){if(studio.Content is DockPanel dock && dock.Children.OfType<TabControl>().FirstOrDefault() is {} existing)existing.SelectedIndex=index;studio.Activate();return;}
         var opts=cfg.Extra;
         var window=new Window{Width=860,Height=690,MinWidth=680,MinHeight=470,Title="HomeDesk · Estudio",Background=Navy,
             FontFamily=new FontFamily("Segoe UI"),FontSize=15,WindowStartupLocation=WindowStartupLocation.CenterScreen};

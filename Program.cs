@@ -26,7 +26,8 @@ static class Program
                 desk.CheckUi();
                 desk.ShowNotice("Prueba","Aviso de prueba de HomeDesk");
                 desk.Close();
-                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions, quick panel, widgets, JPEG framing, actions, Studio, profile paths, rule transitions, light and Assist contracts.");
+                Directory.Delete(Settings.Folder,true);
+                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions, quick panel, widgets, JPEG framing, actions, Studio, DPAPI profile isolation, rule transitions, light and Assist contracts.");
                 return 0;
             }
             catch(Exception ex){File.WriteAllText("self-test.txt",ex.ToString());return 1;}
@@ -72,6 +73,15 @@ static class Program
         Assert(rule.Valid()&&!rule.Fires(null,"on")&&rule.Fires("off","on")&&!rule.Fires("on","on"));
         Assert(!(rule with {Target="lock.front"}).Valid());
         Assert(Settings.Profile(1)!=Settings.Profile(2));
+        var profileA=new Settings{Name="Workshop",PushToken="test-unique-private-A"};
+        var profileB=new Settings{Name="Apartment",PushToken="test-unique-private-B"};
+        profileA.Extra.Rules.Add(rule);
+        profileA.SaveSlot(2);profileB.SaveSlot(3);
+        Assert(Settings.LoadSlot(2).PushToken==profileA.PushToken && Settings.LoadSlot(3).PushToken==profileB.PushToken);
+        Assert(Settings.LoadSlot(2).Extra.Rules.Single()==rule && Settings.LoadSlot(3).Extra.Rules.Count==0);
+        Assert(Settings.Load().Hook=="" && Settings.Load().PushToken=="");
+        Assert(!System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(Settings.Profile(2))).Contains(profileA.PushToken));
+        Assert(!new Options().AutoInstall && !new Options().History && !new Options().Foreground);
         cfg.PushToken="test-fixture";
         await api.SetDevice(rule,default);
         await api.Light("light.sala",80,"RGB",100,0,50,3200,default);

@@ -16,7 +16,8 @@ namespace HomeDesk;
 
 class Settings
 {
-    public static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HomeDesk");
+    public static readonly string Folder=Array.IndexOf(Environment.GetCommandLineArgs(),"--self-test")>=0
+        ?Directory.CreateTempSubdirectory("HomeDesk-check-").FullName:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HomeDesk");
     public static int Slot {get;}=CurrentSlot();
     static int CurrentSlot()
     {
@@ -24,7 +25,6 @@ class Settings
         return File.Exists(path)&&int.TryParse(File.ReadAllText(path),out int n)&&n is >=1 and <=6?n:1;
     }
     public static string Profile(int slot)=>Path.Combine(Folder,slot==1?"device.dat":$"device-{slot}.dat");
-    static string FileName=>Profile(Slot);
     public static void Select(int slot)
     {
         if(slot is <1 or >6)throw new ArgumentOutOfRangeException();
@@ -41,8 +41,10 @@ class Settings
     public Options Extra {get;set;}=new();
     public bool Location {get;set;}
     public HashSet<string> Registered {get;set;}=new();
-    public void Save()
+    public void Save()=>SaveSlot(Slot);
+    internal void SaveSlot(int slot)
     {
+        string FileName=Profile(slot);
         Directory.CreateDirectory(Folder);
         var cipher=ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(this),null,DataProtectionScope.CurrentUser);
         File.WriteAllBytes(FileName+".tmp",cipher);

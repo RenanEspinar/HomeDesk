@@ -6,7 +6,7 @@ Panel de Home Assistant y sensores para una PC o portátil. Versión preliminar 
 
 1. Abrí [Actions → Windows portable](https://github.com/RenanEspinar/HomeDesk/actions/workflows/windows.yml) con tu sesión de GitHub. Elegí la última ejecución exitosa y descargá **HomeDesk-0.4.0-preview-win-x64** en Artifacts. El archivo se conserva hasta 60 días.
 2. Extraé la carpeta completa. La versión preliminar no tiene firma de editor. Compará el resultado de `Get-FileHash .\HomeDesk.exe -Algorithm SHA256` con el SHA-256 del resumen de la ejecución en Actions y HomeDesk.exe.sha256 para detectar errores de copia. El hash del mismo paquete no sustituye una firma. No desactives protecciones de Windows.
-3. Abrí **HomeDesk.exe** como usuario normal. Para el panel necesitás [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). El modo local permite revisar las métricas sin vincular nada.
+3. Elegí **HomeDesk-Setup.exe** para instalar en tu perfil sin derechos de administrador o **HomeDesk.exe** para probar la versión portátil. Compará también el SHA-256 del instalador con el resumen en GitHub. No abras los dos a la vez. Para el panel necesitás [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). El modo local permite revisar las métricas sin vincular nada.
 4. Escribí la URL base sin /lovelace ni rutas. Preferí HTTPS con certificado válido. HTTP solo se habilita manualmente para IPv4 privada o loopback y transmite datos y credenciales en claro. No uses HTTP en redes compartidas o remotas.
 5. **Abrir panel** inicia la sesión web normal de Home Assistant. Solo permite navegación en el mismo origen. No admite proveedores de inicio de sesión externos, ventanas emergentes, descargas ni permisos web. La sesión web es independiente de los sensores.
 
@@ -17,9 +17,48 @@ En el servidor debe estar activa la integración [Mobile App](https://www.home-a
 - En Home Assistant → Perfil → Seguridad, creá un **token de acceso de larga duración** exclusivo para este registro. Usá una cuenta sin privilegios de administrador cuando sea posible. Nunca pegues ese token en el repositorio, tickets ni capturas.
 - Elegí un nombre único para el equipo, pegá el token en HomeDesk y presioná **Vincular y compartir sensores**. El registro de sensores no guarda el token. Podés revocarlo si solo usás sensores. Si activás el canal de avisos, su token debe permanecer vigente.
 - En Ajustes → Dispositivos y servicios → Mobile App, buscá el equipo por su nombre. Esperá hasta dos ciclos si el servidor todavía está preparando el registro. Los identificadores de las entidades dependen del nombre y de tu instancia.
-- **A bandeja** mantiene la aplicación activa. Doble clic en el icono para volver. Cerrar la ventana finaliza los envíos. No hay servicio oculto ni inicio automático.
+- **A bandeja** mantiene la aplicación activa. Doble clic en el icono para volver. Cerrar la ventana finaliza los envíos. No hay servicio oculto y el inicio automático es opcional.
 
-## Centro rápido · 0.3
+## Estudio · 0.4
+
+Abrí **Estudio** desde la barra superior. Activá los avisos en **Mi PC** para las funciones que consultan o controlan Home Assistant. Empezá por un perfil de prueba sin permisos de administrador.
+
+**Servidores.** Podés guardar seis perfiles aislados. El primero conserva los datos de 0.3. Cambiar de perfil reinicia la aplicación y detiene las lecturas, reglas y avisos del anterior. Solo uno está activo. En un perfil vacío vinculá la PC como de costumbre. Cada perfil tiene su propio webhook, almacenamiento del navegador, historial, reglas y preferencias. El inicio automático de Windows se aplica al programa completo.
+
+**Reglas.** Seleccioná una fuente, un valor destino y una acción. Se evalúan hasta 12 reglas cada 5 segundos con el canal habilitado. El primer estado conocido solo sirve de referencia. La misma regla espera 30 segundos antes de volver a actuar. Eliminar una regla la desactiva. Evitá reglas circulares. Ejemplos:
+
+| Fuente | Valor | Acción | Destino |
+| --- | --- | --- | --- |
+| binary_sensor.puerta | on | Avisar | Puerta abierta |
+| @ac | off | Avisar | Estás usando batería |
+| @full | on | Escena | scene.cine |
+| @app | Teams | Encender | light.escritorio |
+| binary_sensor.timbre | on | Cámara | Se usa la cámara configurada |
+
+Usá el nombre exacto del proceso sin extensión. Para @app habilitá el sensor correspondiente en Windows. La acción Cámara necesita apertura automática en Centro rápido. Los cambios más breves que el sondeo pueden perderse. La aplicación no sustituye las automatizaciones de seguridad en el servidor.
+
+**Luces.** Escribí el ID de una entidad light. Elegí solo brillo, RGB o blanco en kelvin. El brillo cero apaga la luz. El selector acepta 1500–10000 K, pero respetá los límites de tu lámpara. Los cambios se envían únicamente al pulsar Aplicar.
+
+**Assist.** Instala reconocimiento de voz en español desde los idiomas de Windows y habilitá el micrófono para aplicaciones de escritorio. Pulsá Escuchar una frase. HomeDesk utiliza System.Speech local. Revisá la transcripción o escribí la instrucción y pulsá Enviar. Se manda el texto a la API de conversación de Home Assistant con idioma español. La respuesta se muestra en pantalla. Si tu equipo no incluye un reconocedor de escritorio compatible, usá el teclado. No hay escucha permanente.
+
+**Historial.** Activá el almacenamiento en Estudio y guardá. Se conservan como máximo 40 avisos, con hasta 10 imágenes recientes, protegidos por DPAPI. Para las imágenes activá también las capturas y configurá la entidad de cámara local. Solo se toma una imagen al recibir el aviso si coincide con la entidad configurada. Se omiten URLs externas. Ejemplo:
+
+```yaml
+action: notify.mobile_app_mi_pc
+data:
+  title: Entrada
+  message: Timbre activado
+  data:
+    homedesk_camera: camera.entrada
+```
+
+**Windows.** La monitorización de red calcula Mbit/s sumando interfaces Ethernet y Wi-Fi activas. Puede contar tráfico virtual y no mide velocidad de Internet. El sensor de aplicaciones comparte el nombre de proceso de la ventana en primer plano, nunca su título ni pulsaciones. Desactivado de inicio. Modo gaming suprime avisos ordinarios y cámaras automáticas cuando una ventana ocupa toda la pantalla. Sigue registrando avisos si habilitaste el historial. No silencia la confirmación de energía.
+
+**Stream Deck y escritorios.** Activá los atajos en Estudio → Windows. En el software de Elgato elegí Sistema → Tecla de acceso rápido. Asigná Ctrl + Mayús + F1 hasta F6 según el orden de los favoritos. Cada tecla alterna el dispositivo compatible o muestra el sensor flotante. Con los mismos modificadores, F7 abre la cámara, F8 abre Estudio y F9 mueve los widgets al escritorio virtual de la ventana activa. Para probar F9, situate primero en una ventana normal del escritorio de destino. Se usan atajos de Windows, sin plugin de Elgato. Si hay conflictos con otra aplicación, Estudio muestra cuántos atajos se registraron.
+
+**Instalación y actualización.** El instalador por usuario crea accesos directos y un desinstalador. No firma el ejecutable. Los datos de cada usuario se conservan al desinstalar. Para actualizar automáticamente, configurá el token de Actions en Centro rápido y activá la instalación al salir en Estudio → Windows. Cuando exista una versión numérica posterior, HomeDesk comprueba el ZIP contra GitHub y lo vuelve a verificar al cerrar. Solo en la ruta de instalación por usuario se lanza el instalador al salir. La nueva versión se abre manualmente. La integridad depende de la cuenta, el repositorio y su flujo de Actions. Dejá apagada la opción si no confiás en futuros cambios de main.
+
+## Centro rápido
 
 Para actualizar, cerrá la versión anterior desde la bandeja y extraé el nuevo ZIP en una carpeta estable. Se conserva la configuración. No ejecutes varias versiones a la vez.
 
@@ -33,7 +72,7 @@ Abrí **Centro rápido** en la barra superior. Completá los ajustes, desplazate
 - **Atajo.** Activá Ctrl + Alt + H para abrir y cerrar el centro. Si ya lo usa otra aplicación, el botón de la ventana sigue disponible.
 - **Windows Hello.** Requiere Windows 11 y Hello configurado. Pedirá verificación al entrar al centro rápido y al panel web, alternar dispositivos, responder avisos y aprobar acciones de energía. No protege toda la aplicación. Los avisos y las cámaras automáticas pueden mostrar datos sin pedir verificación. No los habilites en pantallas compartidas si contienen información privada.
 - **Inicio automático.** El ajuste registra el ejecutable actual para tu usuario de Windows, sin servicio. Desactivalo y reactivalo si movés la carpeta del programa.
-- **Actualizaciones.** El botón Abrir GitHub permite una descarga manual. Para búsqueda al iniciar y cada 12 horas usá un token de GitHub de acceso específico a este repositorio con permiso Actions de lectura. Es independiente del token de Home Assistant. Se guarda con DPAPI. Consulta el último flujo exitoso de main y descarga únicamente versiones numéricas posteriores en `%LOCALAPPDATA%\HomeDesk\Updates`. Verifica SHA-256 contra el digest del artefacto. Instalación manual, sin ejecución automática. No reemplaza la firma de editor. **Quitar token** desactiva las consultas y elimina la copia local, pero no revoca el acceso en GitHub.
+- **Actualizaciones.** El botón Abrir GitHub permite una descarga manual. Para búsqueda al iniciar y cada 12 horas usá un token de GitHub de acceso específico a este repositorio con permiso Actions de lectura. Es independiente del token de Home Assistant. Se guarda con DPAPI. Consulta el último flujo exitoso de main y descarga únicamente versiones numéricas posteriores en `%LOCALAPPDATA%\HomeDesk\Updates`. Verifica SHA-256 contra el digest del artefacto. La instalación manual es la opción inicial. No reemplaza la firma de editor. **Quitar token** desactiva las consultas y elimina la copia local, pero no revoca el acceso en GitHub.
 
 ### Ejemplos de automatización
 
@@ -136,7 +175,7 @@ La ubicación empieza apagada. Al habilitarla, Windows debe permitir ubicación 
 
 ## Privacidad y recuperación
 
-La credencial webhook se guarda mediante DPAPI del usuario actual en %LOCALAPPDATA%\HomeDesk\device.dat. El navegador usa un perfil propio en la misma carpeta. No compartas esa carpeta. **Desvincular** detiene los envíos. Eliminá también el dispositivo desde Mobile App para invalidar el webhook. Para eliminar todo el almacenamiento local, cerrá HomeDesk y borrá %LOCALAPPDATA%\HomeDesk. Si el registro quedó huérfano, retiralo en Home Assistant antes de volver a vincular.
+El primer perfil se guarda en %LOCALAPPDATA%\HomeDesk\device.dat y los demás en device-2.dat a device-6.dat. Las credenciales se protegen mediante DPAPI del usuario actual. El navegador usa un perfil propio en la misma carpeta. No compartas esa carpeta. **Desvincular** detiene los envíos. Eliminá también el dispositivo desde Mobile App para invalidar el webhook. Para eliminar todo el almacenamiento local, cerrá HomeDesk y borrá %LOCALAPPDATA%\HomeDesk. Si el registro quedó huérfano, retiralo en Home Assistant antes de volver a vincular.
 
 ## Compilación
 
