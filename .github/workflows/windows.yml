@@ -10,8 +10,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
       - name: Publish Windows x64
@@ -27,9 +27,9 @@ jobs:
           $digest = (Get-FileHash out\HomeDesk.exe).Hash
           $digest | Set-Content out\HomeDesk.exe.sha256
           "HomeDesk.exe SHA-256: $digest" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
-          name: HomeDesk-0.1.0-preview-win-x64
+          name: HomeDesk-0.2.0-preview-win-x64
           path: out/
           retention-days: 60
           if-no-files-found: error

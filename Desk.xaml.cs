@@ -30,7 +30,7 @@ public partial class Desk : Window
         icon.ContextMenuStrip.Items.Add("Mostrar HomeDesk",null,(_,_)=>Restore());
         icon.ContextMenuStrip.Items.Add("Salir",null,(_,_)=>Close());
         icon.DoubleClick+=(_,_)=>Restore();
-        Closed+=(_,_)=>{life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();icon.Dispose();PanelWeb.Dispose();};
+        Closed+=(_,_)=>{CloseChannel();life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();icon.Dispose();PanelWeb.Dispose();};
         timer.Tick+=async (_,_)=>await Tick();
         Loaded+=async (_,_)=>{await Tick();timer.Start();};
     }
@@ -45,7 +45,13 @@ public partial class Desk : Window
         PcName.IsEnabled=Address.IsEnabled=Lan.IsEnabled=!paired;
         Geo.IsChecked=cfg.Location;
         GeoStatus.Text=cfg.Location?"Ubicación pendiente":"Ubicación desactivada";
-        if(paired) server=new(cfg);
+        if(paired)
+        {
+            server=new(cfg);
+            PushOptions.Visibility=Visibility.Visible;
+            LinkState.Text="Desconectado";
+            if(cfg.PushToken!="")StartChannel(cfg.PushToken);
+        }
     }
     Uri BaseUrl()=>HomeAssistant.Validate(Address.Text,Lan.IsChecked==true);
     static string Explain(Exception ex)=>ex switch {
@@ -132,7 +138,7 @@ public partial class Desk : Window
     {
         if(!Geo.IsEnabled)return;
         if(opening || MessageBox.Show("Se detendrá la sincronización y se borrará la conexión local. Eliminá también el dispositivo en Mobile App de Home Assistant. ¿Continuar?","Desvincular",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
-        IsEnabled=false;life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();
+        IsEnabled=false;CloseChannel();life.Cancel();geoLife.Cancel();timer.Stop();server?.Dispose();
         try
         {
             new Settings().Save();

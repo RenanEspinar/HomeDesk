@@ -4,7 +4,7 @@ Panel de Home Assistant y sensores para una PC o portátil. Versión preliminar 
 
 ## Probar la versión privada
 
-1. Abrí [Actions → Windows portable](https://github.com/RenanEspinar/HomeDesk/actions/workflows/windows.yml) con tu sesión de GitHub. Elegí la última ejecución exitosa y descargá **HomeDesk-0.1.0-preview-win-x64** en Artifacts. El archivo se conserva hasta 60 días.
+1. Abrí [Actions → Windows portable](https://github.com/RenanEspinar/HomeDesk/actions/workflows/windows.yml) con tu sesión de GitHub. Elegí la última ejecución exitosa y descargá **HomeDesk-0.2.0-preview-win-x64** en Artifacts. El archivo se conserva hasta 60 días.
 2. Extraé la carpeta completa. La versión preliminar no tiene firma de editor. Compará el resultado de `Get-FileHash .\HomeDesk.exe -Algorithm SHA256` con el SHA-256 del resumen de la ejecución en Actions y HomeDesk.exe.sha256 para detectar errores de copia. El hash del mismo paquete no sustituye una firma. No desactives protecciones de Windows.
 3. Abrí **HomeDesk.exe** como usuario normal. Para el panel necesitás [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). El modo local permite revisar las métricas sin vincular nada.
 4. Escribí la URL base sin /lovelace ni rutas. Preferí HTTPS con certificado válido. HTTP solo se habilita manualmente para IPv4 privada o loopback y transmite datos y credenciales en claro. No uses HTTP en redes compartidas o remotas.
@@ -15,9 +15,42 @@ Panel de Home Assistant y sensores para una PC o portátil. Versión preliminar 
 En el servidor debe estar activa la integración [Mobile App](https://www.home-assistant.io/integrations/mobile_app/), incluida con default_config. Si la desactivaste, agregá `mobile_app:` a configuration.yaml y reiniciá Home Assistant.
 
 - En Home Assistant → Perfil → Seguridad, creá un **token de acceso de larga duración** exclusivo para este registro. Usá una cuenta sin privilegios de administrador cuando sea posible. Nunca pegues ese token en el repositorio, tickets ni capturas.
-- Elegí un nombre único para el equipo, pegá el token en HomeDesk y presioná **Vincular y compartir sensores**. El token se usa para el registro y no se guarda en disco. Podés revocarlo tras la primera sincronización exitosa.
+- Elegí un nombre único para el equipo, pegá el token en HomeDesk y presioná **Vincular y compartir sensores**. El registro de sensores no guarda el token. Podés revocarlo si solo usás sensores. Si activás el canal de avisos, su token debe permanecer vigente.
 - En Ajustes → Dispositivos y servicios → Mobile App, buscá el equipo por su nombre. Esperá hasta dos ciclos si el servidor todavía está preparando el registro. Los identificadores de las entidades dependen del nombre y de tu instancia.
 - **A bandeja** mantiene la aplicación activa. Doble clic en el icono para volver. Cerrar la ventana finaliza los envíos. No hay servicio oculto ni inicio automático.
+
+## Avisos emergentes y controles · 0.2
+
+1. Si ya usás 0.1, cerrá la aplicación anterior antes de abrir la nueva. Se conserva el registro de tu PC. En **Mi PC → Avisos y control**, pulsá **Probar aviso** para ver una prueba local, sin consultar el servidor.
+2. Para recibir mensajes, ingresá un token de larga duración del **mismo usuario** que registró el dispositivo. Usá una cuenta no administradora y HTTPS. Pulsá **Activar avisos emergentes** y esperá «Conectado». HomeDesk guarda el token protegido con DPAPI y mantiene abierto un WebSocket saliente. HTTP no cifra el token, las órdenes ni los mensajes.
+3. Abrí Herramientas de desarrollador → Acciones en Home Assistant. Buscá la acción `notify.mobile_app_...` específica de tu PC. Sustituí `mi_pc` en los ejemplos. Si no aparece, recargá la página y comprobá Mobile App y el usuario.
+4. Probá primero un mensaje con HomeDesk en la bandeja. El aviso aparece unos 9 segundos, se cierra con un clic y el aviso más reciente sustituye al anterior. No es una notificación persistente del centro de actividades. No se almacenan mensajes pendientes mientras la aplicación está desconectada.
+
+```yaml
+action: notify.mobile_app_mi_pc
+data:
+  title: "Puerta principal"
+  message: "Alguien tocó el timbre."
+```
+
+Para controlar Windows, activá por separado el audio o el bloqueo. Ambos permisos empiezan apagados. Cualquier usuario o automatización que pueda enviar notificaciones a este equipo podrá ejercer los permisos concedidos. No incluyas datos confidenciales en avisos visibles en pantalla.
+
+```yaml
+action: notify.mobile_app_mi_pc
+data:
+  message: homedesk
+  data:
+    homedesk_command: volume_up
+```
+
+| homedesk_command | Efecto |
+| --- | --- |
+| volume_up | Un paso de volumen hacia arriba |
+| volume_down | Un paso hacia abajo |
+| mute_toggle | Alterna silencio y sonido |
+| lock | Solicita el bloqueo de la sesión de Windows. No permite desbloquear. |
+
+Se ignoran repeticiones de audio en 350 ms y de bloqueo en 60 s. El mensaje debe ser exactamente `homedesk` y llevar el campo anidado del ejemplo. No se admiten comandos de consola ni ejecución de archivos. El envío no acredita que Windows haya realizado la acción. Para detener la recepción, pulsá **Desconectar avisos y controles**. Se eliminan el token local y permisos de control, sin detener los sensores. Revocá también el token en el perfil del servidor si ya no se usará. La acción puede seguir visible mientras exista el registro Mobile App.
 
 ## Qué se comparte
 

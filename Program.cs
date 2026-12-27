@@ -22,8 +22,9 @@ static class Program
                 Check().GetAwaiter().GetResult();
                 var app=new Application();
                 var desk=new Desk();
+                desk.ShowNotice("Prueba","Aviso de prueba de HomeDesk");
                 desk.Close();
-                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location contract.");
+                File.WriteAllText("self-test.txt","PASS: WPF startup, Windows sensors, URL policy, DPAPI, pairing, registration, repeat updates, location, popup, WS authentication and command permissions.");
                 return 0;
             }
             catch(Exception ex){File.WriteAllText("self-test.txt",ex.ToString());return 1;}
@@ -53,8 +54,33 @@ static class Program
         var sample=new List<Reading>{new("battery","Batería",61,"battery","%","battery"),new("ac","Corriente",true,"power-plug",null,"plug")};
         await api.Sync(sample,()=>{},default);
         await api.Sync(sample,()=>{},default);
+        await api.EnablePush(default);
+        await CheckPush();
         await api.Locate(new{gps=new[]{1.0,2.0},gps_accuracy=10},default);
         Assert(mock.Count==2 && mock.Locations==1);
+    }
+    static async Task CheckPush()
+    {
+        using var socket=new MockSocket();
+        await Push.Subscribe(socket,"fixture","test",default);
+        Assert(socket.Sent.Count==2 && socket.Sent[0].GetProperty("access_token").GetString()=="fixture");
+        Assert(socket.Sent[1].GetProperty("type").GetString()=="mobile_app/push_notification_channel" &&
+               !socket.Sent[1].TryGetProperty("access_token",out _));
+        var denied=new MockSocket{Reject=true};
+        try{await Push.Subscribe(denied,"bad","test",default);throw new Exception("Invalid login accepted");}
+        catch(UnauthorizedAccessException){Assert(denied.Sent.Count==1);}
+        Notice? Parse(string message,string command,int id=1)=>Notice.Parse(JsonSerializer.SerializeToElement(
+            new{type="event",id,@event=new{message,title="Puerta",data=new{homedesk_command=command}}}));
+        Assert(Parse("lock","lock") is {Command:"",Title:"Puerta"});
+        Assert(Parse("homedesk","lock",2)==null);
+        Assert(!Parse("homedesk","unsupported")!.Allowed(true,true));
+        var l=Parse("homedesk","lock")!;
+        Assert(!l.Allowed(true,false) && l.Allowed(false,true));
+        foreach(var key in new[]{"volume_up","volume_down","mute_toggle"})
+        {
+            var a=Parse("homedesk",key)!;
+            Assert(!a.Allowed(false,true) && a.Allowed(true,false));
+        }
     }
     class Fake:HttpMessageHandler
     {
@@ -74,6 +100,8 @@ static class Program
                 result="""{"success":true}""";
                 switch(j.GetProperty("type").GetString())
                 {
+                    case "update_registration":
+                        Assert(j.GetProperty("data").GetProperty("app_data").GetProperty("push_websocket_channel").GetBoolean());break;
                     case "register_sensor":Count++;break;
                     case "update_sensor_states":
                         Assert(j.GetProperty("data")[1].GetProperty("type").GetString()=="binary_sensor");

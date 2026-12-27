@@ -22,6 +22,9 @@ class Settings
     public string Name {get;set;}=Environment.MachineName;
     public string Id {get;set;}=Guid.NewGuid().ToString("N");
     public string Hook {get;set;}="";
+    public string PushToken {get;set;}="";
+    public bool Audio {get;set;}
+    public bool Lock {get;set;}
     public bool Location {get;set;}
     public HashSet<string> Registered {get;set;}=new();
     public void Save()
@@ -67,7 +70,7 @@ class HomeAssistant(Settings config, HttpMessageHandler? transport=null) : IDisp
     public async Task Pair(string token,CancellationToken ct)
     {
         var d=await Send("/api/mobile_app/registrations",new {
-            app_id="io.renanespinar.homedesk",app_name="HomeDesk",app_version="0.1.0",
+            app_id="io.renanespinar.homedesk",app_name="HomeDesk",app_version="0.2.0",
             device_id=config.Id,device_name=config.Name,manufacturer="HomeDesk",model="PC x64",
             os_name="Windows",os_version=Environment.OSVersion.Version.ToString(),supports_encryption=false
         },ct,token);
@@ -77,6 +80,10 @@ class HomeAssistant(Settings config, HttpMessageHandler? transport=null) : IDisp
     }
     Task<JsonElement> Webhook(string type,object data,CancellationToken ct)=>
         Send("/api/webhook/"+Uri.EscapeDataString(config.Hook),new {type,data},ct);
+    public Task EnablePush(CancellationToken ct)=>Webhook("update_registration",new {
+        app_version="0.2.0",device_name=config.Name,manufacturer="HomeDesk",model="PC x64",
+        os_version=Environment.OSVersion.Version.ToString(),app_data=new {push_websocket_channel=true}
+    },ct);
     public Task Locate(object position,CancellationToken ct)=>Webhook("update_location",position,ct);
     public async Task Sync(List<Reading> readings,Action save,CancellationToken ct)
     {
